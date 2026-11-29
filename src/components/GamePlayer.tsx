@@ -1,20 +1,67 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { Game } from "@/types";
 import { GameArtwork } from "./GameArtwork";
+import { GameRuntimeHost } from "./GameRuntimeHost";
 import { useAuth } from "./AuthProvider";
 import { recordPlayHistory } from "@/services/history";
+import { getRegistryEntryBySlug } from "@/lib/gameRegistry";
+import {
+  GameLifecycleState,
+  GameSessionPayload,
+  getRuntimeCapabilities,
+} from "@/lib/gameRuntime";
+
+const LIFECYCLE_LABELS: Record<GameLifecycleState, string> = {
+  idle: "Panggung Permainan",
+  loading: "Memuat Permainan",
+  playing: "Sedang Dimainkan",
+  paused: "Permainan Dijeda",
+  completed: "Permainan Selesai",
+  game_over: "Game Over",
+  error: "Terjadi Kesalahan",
+};
 
 export function GamePlayer({ game }: { game: Game }) {
   const { user } = useAuth();
   const [isPlaying, setIsPlaying] = useState(false);
+  const [lifecycleState, setLifecycleState] = useState<GameLifecycleState>("idle");
+  const [instanceKey, setInstanceKey] = useState(0);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+
+  const registryEntry = getRegistryEntryBySlug(game.slug);
+  const runtimeType = registryEntry?.runtime || "static_html5";
+  const capabilities = getRuntimeCapabilities(runtimeType);
+  const isIframeRuntime = capabilities.isolatedIframe;
+
+  const persistSession = useCallback(
+    (payload: GameSessionPayload) => {
+      if (!user) return;
+      recordPlayHistory(
+        user.id,
+        game.id,
+        payload.durationSeconds,
+        payload.score,
+        payload.sessionId
+      )
+        .then((saved) => {
+          if (saved) {
+            setSyncNotice(`Skor (${payload.score}) & riwayat sesi tersimpan.`);
+          }
+        })
+        .catch(() => {
+          setSyncNotice("Gagal menyinkronkan skor ke cloud.");
+        });
+    },
+    [user, game.id]
+  );
 
   useEffect(() => {
-    if (!isPlaying) return;
+    if (!isPlaying || !isIframeRuntime) return;
 
     function handleMessage(event: MessageEvent) {
       if (event.origin !== window.location.origin) return;
@@ -36,25 +83,43 @@ export function GamePlayer({ game }: { game: Game }) {
         return;
       }
 
-      if (!user) return;
-
-      const score = typeof payload.score === "number" ? payload.score : 0;
-      const duration = typeof payload.durationSeconds === "number" ? payload.durationSeconds : 1;
-
-      recordPlayHistory(user.id, game.id, duration, score, payload.sessionId)
-        .then((saved) => {
-          if (saved) {
-            setSyncNotice(`Skor (${score}) & riwayat sesi tersimpan.`);
-          }
-        })
-        .catch(() => {
-          setSyncNotice("Gagal menyinkronkan skor ke cloud.");
-        });
+      persistSession({
+        score: typeof payload.score === "number" ? payload.score : 0,
+        durationSeconds: typeof payload.durationSeconds === "number" ? payload.durationSeconds : 1,
+        sessionId: payload.sessionId || `${game.slug}-${Date.now()}`,
+        outcome: "game_over",
+      });
     }
 
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [isPlaying, user, game.id, game.slug]);
+  }, [isPlaying, isIframeRuntime, game.slug, persistSession]);
+
+  const exitFullscreenIfActive = useCallback(() => {
+    if (typeof document !== "undefined" && document.fullscreenElement) {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => exitFullscreenIfActive();
+  }, [exitFullscreenIfActive]);
+
+  const handleCloseGame = () => {
+    exitFullscreenIfActive();
+    setIsPlaying(false);
+    setLifecycleState("idle");
+  };
+
+  const handleFullscreen = () => {
+    const el = stageRef.current;
+    if (!el || typeof document === "undefined") return;
+    if (document.fullscreenElement) {
+      document.exitFullscreen?.().catch(() => {});
+    } else {
+      el.requestFullscreen?.().catch(() => {});
+    }
+  };
 
   if (!game.embedAllowed || game.sourceType === "external_link") {
     return (
@@ -73,6 +138,7 @@ export function GamePlayer({ game }: { game: Game }) {
 
   return (
     <div
+      ref={stageRef}
       data-game-stage
       className="overflow-hidden border-2 border-ink bg-ink text-paper shadow-manga-lg"
     >
@@ -81,7 +147,7 @@ export function GamePlayer({ game }: { game: Game }) {
         <div className="flex items-center gap-3">
           <span className="inline-block h-2 w-2 bg-crimson" aria-hidden="true" />
           <span className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-paper/80">
-            {isPlaying ? "Sedang Dimainkan" : "Panggung Permainan"}
+            {isPlaying ? LIFECYCLE_LABELS[lifecycleState] : "Panggung Permainan"}
           </span>
           {syncNotice && (
             <span role="status" className="font-mono text-[11px] text-crimson">
@@ -89,25 +155,49 @@ export function GamePlayer({ game }: { game: Game }) {
             </span>
           )}
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {isPlaying && capabilities.canRestart && (
+            <button
+              type="button"
+              onClick={() => {
+                setSyncNotice(null);
+                setLifecycleState("playing");
+                setInstanceKey((k) => k + 1);
+              }}
+              className="border-2 border-paper/30 px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-paper/85 transition-colors hover:border-paper hover:text-white"
+            >
+              Mulai Ulang
+            </button>
+          )}
           {isPlaying && (
             <motion.button
               type="button"
               whileTap={{ scale: 0.96 }}
-              onClick={() => setIsPlaying(false)}
+              onClick={handleCloseGame}
               className="border-2 border-paper/40 bg-white/10 px-3.5 py-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-white transition-colors hover:border-crimson hover:bg-crimson"
             >
               Tutup Permainan
             </motion.button>
           )}
-          <a
-            href={game.playUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="border-2 border-paper/30 px-3.5 py-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-paper/85 transition-colors hover:border-paper hover:text-white"
-          >
-            Buka di Tab Baru
-          </a>
+          {isPlaying && capabilities.supportsFullscreen && (
+            <button
+              type="button"
+              onClick={handleFullscreen}
+              className="border-2 border-paper/30 px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-paper/85 transition-colors hover:border-paper hover:text-white"
+            >
+              Layar Penuh
+            </button>
+          )}
+          {isIframeRuntime && (
+            <a
+              href={game.playUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="border-2 border-paper/30 px-3.5 py-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-paper/85 transition-colors hover:border-paper hover:text-white"
+            >
+              Buka di Tab Baru
+            </a>
+          )}
         </div>
       </div>
 
@@ -124,6 +214,8 @@ export function GamePlayer({ game }: { game: Game }) {
               whileTap={{ x: 1, y: 1, scale: 0.98 }}
               onClick={() => {
                 setSyncNotice(null);
+                setLifecycleState("playing");
+                setInstanceKey((k) => k + 1);
                 setIsPlaying(true);
               }}
               className="border-2 border-paper bg-crimson px-8 py-3.5 font-mono text-xs font-bold uppercase tracking-[0.14em] text-white shadow-[4px_4px_0px_#F6F3EA] transition-colors hover:bg-paper hover:text-ink"
@@ -132,14 +224,23 @@ export function GamePlayer({ game }: { game: Game }) {
             </motion.button>
           </div>
         </div>
-      ) : (
+      ) : isIframeRuntime ? (
         <div className="w-full bg-ink">
           <iframe
+            key={instanceKey}
             ref={iframeRef}
             src={game.playUrl}
             title={`Mainkan ${game.title}`}
             sandbox="allow-scripts allow-same-origin allow-top-navigation-by-user-activation"
             className="h-[540px] w-full border-0 bg-ink"
+          />
+        </div>
+      ) : (
+        <div key={instanceKey} className="w-full bg-ink">
+          <GameRuntimeHost
+            slug={game.slug}
+            onSessionEnd={persistSession}
+            onStateChange={setLifecycleState}
           />
         </div>
       )}

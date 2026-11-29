@@ -49,6 +49,8 @@ export default async function LisensiPage() {
       <div className="manga-panel divide-y-2 divide-ink/15">
         {games.map((game, idx) => {
           const localized = getLocalizedGameText(game.slug, game.title, game.description);
+          const licenseUrl =
+            typeof game.metadata?.licenseUrl === "string" ? game.metadata.licenseUrl : null;
           return (
             <div
               key={game.id}
@@ -70,6 +72,28 @@ export default async function LisensiPage() {
                 <p className="mt-0.5 text-xs text-muted">
                   Didistribusikan sesuai lisensi {game.license}.
                 </p>
+                <div className="mt-1.5 flex flex-wrap gap-3 font-mono text-[11px]">
+                  {game.sourceCodeUrl && (
+                    <a
+                      href={game.sourceCodeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-crimson underline hover:text-ink"
+                    >
+                      Kode Sumber ↗
+                    </a>
+                  )}
+                  {licenseUrl && (
+                    <a
+                      href={licenseUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-ink underline hover:text-crimson"
+                    >
+                      Teks Lisensi ↗
+                    </a>
+                  )}
+                </div>
               </div>
               <div className="sm:col-span-2 sm:text-right">
                 <span className="inline-block border-2 border-ink bg-paper px-2.5 py-1 font-mono text-xs font-bold text-ink">

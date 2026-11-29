@@ -1,6 +1,11 @@
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "../lib/supabase/client";
 import { Category, Game, GameFilter } from "../types";
-import { SEED_CATEGORIES, SEED_GAMES } from "./seedData";
+import {
+  getPublishedRegistryEntries,
+  getRegistryEntryById,
+  getRegistryEntryBySlug,
+  toPlatformGame,
+} from "../lib/gameRegistry";
 
 interface RawCategoryRow {
   id: string;
@@ -77,100 +82,107 @@ function mapGame(g: RawGameRow): Game {
   };
 }
 
-function attachSeedCategory(game: Game): Game {
-  const category = SEED_CATEGORIES.find((c) => c.id === game.categoryId);
-  return { ...game, category };
+function applyGameFilters(games: Game[], filter?: GameFilter): Game[] {
+  let results = games.filter((g) => g.isPublished);
+  if (filter?.sourceType) {
+    results = results.filter((g) => g.sourceType === filter.sourceType);
+  }
+  if (filter?.search && filter.search.trim().length > 0) {
+    const q = filter.search.trim().toLowerCase();
+    results = results.filter((g) => g.title.toLowerCase().includes(q));
+  }
+  if (filter?.categorySlug) {
+    results = results.filter((g) => g.category?.slug === filter.categorySlug);
+  }
+  if (filter?.limit) {
+    results = results.slice(0, filter.limit);
+  }
+  return results;
 }
 
 export async function listGames(filter?: GameFilter): Promise<Game[]> {
+  const registryGames = getPublishedRegistryEntries().map(toPlatformGame);
+
   if (!isSupabaseConfigured()) {
-    let results = SEED_GAMES.filter((g) => g.isPublished).map(attachSeedCategory);
-    if (filter?.sourceType) {
-      results = results.filter((g) => g.sourceType === filter.sourceType);
+    return applyGameFilters(registryGames, filter);
+  }
+
+  try {
+    const supabase = getSupabaseBrowserClient();
+    const { data, error } = await supabase
+      .from("games")
+      .select("*, categories(*)")
+      .eq("is_published", true)
+      .order("popularity_score", { ascending: false })
+      .abortSignal(AbortSignal.timeout(5000));
+
+    if (error) {
+      return applyGameFilters(registryGames, filter);
     }
-    if (filter?.search) {
-      const q = filter.search.trim().toLowerCase();
-      results = results.filter((g) => g.title.toLowerCase().includes(q));
+
+    const dbBySlug = new Map<string, Game>();
+    for (const row of (data || []) as unknown as RawGameRow[]) {
+      const mapped = mapGame(row);
+      dbBySlug.set(mapped.slug, mapped);
     }
-    if (filter?.categorySlug) {
-      results = results.filter((g) => g.category?.slug === filter.categorySlug);
-    }
-    if (filter?.limit) {
-      results = results.slice(0, filter.limit);
-    }
-    return results;
-  }
 
-  const supabase = getSupabaseBrowserClient();
-  const selectClause = filter?.categorySlug ? "*, categories!inner(*)" : "*, categories(*)";
+    // Merge DB live counts/metadata with centralized Dynamic Game Registry
+    const merged = registryGames.map((regGame) => {
+      const dbGame = dbBySlug.get(regGame.slug);
+      if (!dbGame) return regGame;
+      return {
+        ...regGame,
+        viewCount: dbGame.viewCount,
+        playCount: dbGame.playCount,
+        popularityScore: dbGame.popularityScore,
+        category: dbGame.category || regGame.category,
+      };
+    });
 
-  let query = supabase
-    .from("games")
-    .select(selectClause)
-    .eq("is_published", true)
-    .order("popularity_score", { ascending: false });
-
-  if (filter?.categorySlug) {
-    query = query.eq("categories.slug", filter.categorySlug);
+    return applyGameFilters(merged, filter);
+  } catch {
+    return applyGameFilters(registryGames, filter);
   }
-  if (filter?.sourceType) {
-    query = query.eq("source_type", filter.sourceType);
-  }
-  if (filter?.search && filter.search.trim().length > 0) {
-    query = query.ilike("title", `%${filter.search.trim()}%`);
-  }
-  if (filter?.limit) {
-    query = query.limit(filter.limit);
-  }
-
-  const { data, error } = await query.abortSignal(AbortSignal.timeout(5000));
-  if (error) {
-    throw new Error(`Failed to load games: ${error.message}`);
-  }
-
-  return ((data || []) as unknown as RawGameRow[]).map(mapGame);
 }
 
 export async function getGameBySlug(slug: string): Promise<Game | null> {
+  const regEntry = getRegistryEntryBySlug(slug);
+  if (!regEntry) return null;
+  const regGame = toPlatformGame(regEntry);
+
   if (!isSupabaseConfigured()) {
-    const found = SEED_GAMES.find((g) => g.isPublished && g.slug === slug);
-    return found ? attachSeedCategory(found) : null;
+    return regGame;
   }
 
-  const supabase = getSupabaseBrowserClient();
-  const { data, error } = await supabase
-    .from("games")
-    .select("*, categories(*)")
-    .eq("slug", slug)
-    .eq("is_published", true)
-    .abortSignal(AbortSignal.timeout(5000))
-    .maybeSingle();
+  try {
+    const supabase = getSupabaseBrowserClient();
+    const { data, error } = await supabase
+      .from("games")
+      .select("*, categories(*)")
+      .eq("slug", slug)
+      .eq("is_published", true)
+      .abortSignal(AbortSignal.timeout(5000))
+      .maybeSingle();
 
-  if (error) {
-    throw new Error(`Failed to load game '${slug}': ${error.message}`);
+    if (error || !data) {
+      return regGame;
+    }
+
+    const dbGame = mapGame(data as unknown as RawGameRow);
+    return {
+      ...regGame,
+      viewCount: dbGame.viewCount,
+      playCount: dbGame.playCount,
+      popularityScore: dbGame.popularityScore,
+      category: dbGame.category || regGame.category,
+    };
+  } catch {
+    return regGame;
   }
-
-  return data ? mapGame(data as unknown as RawGameRow) : null;
 }
 
 export async function getGameById(id: string): Promise<Game | null> {
-  if (!isSupabaseConfigured()) {
-    const found = SEED_GAMES.find((g) => g.isPublished && g.id === id);
-    return found ? attachSeedCategory(found) : null;
-  }
-
-  const supabase = getSupabaseBrowserClient();
-  const { data, error } = await supabase
-    .from("games")
-    .select("*, categories(*)")
-    .eq("id", id)
-    .eq("is_published", true)
-    .abortSignal(AbortSignal.timeout(5000))
-    .maybeSingle();
-
-  if (error) {
-    throw new Error(`Failed to load game '${id}': ${error.message}`);
-  }
-
-  return data ? mapGame(data as unknown as RawGameRow) : null;
+  const regEntry = getRegistryEntryById(id);
+  if (!regEntry) return null;
+  return toPlatformGame(regEntry);
 }

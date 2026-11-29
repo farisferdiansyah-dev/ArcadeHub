@@ -26,10 +26,17 @@ CMakeCache.txt
 CMakeFiles/
 cmake_install.cmake
 
-# Environment variables
+# Environment variables & private credentials
 .env
+.env*
 .env*.local
 !.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.dump
+*.sql.bak
 
 # Logs
 npm-debug.log*
@@ -52,6 +59,3 @@ coverage/
 .idea/
 .DS_Store
 Thumbs.db
-
-# Environment files
-.env*
