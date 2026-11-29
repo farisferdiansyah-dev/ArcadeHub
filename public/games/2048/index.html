@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>2048 — ArcadeHub</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0f172a; color: #f8fafc; font-family: system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 16px; }
+  .bar { display: flex; justify-content: space-between; width: 320px; margin-bottom: 12px; align-items: center; gap: 8px; }
+  .stats { display: flex; gap: 10px; font-size: 13px; }
+  .stat { background: #1e293b; padding: 6px 10px; border-radius: 8px; }
+  .board-wrap { position: relative; width: 320px; height: 320px; }
+  .grid { display: grid; grid-template-columns: repeat(4, 70px); gap: 8px; background: #1e293b; padding: 8px; border-radius: 12px; width: 320px; height: 320px; }
+  .cell { width: 70px; height: 70px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 22px; background: #334155; color: #f8fafc; }
+  .overlay { position: absolute; inset: 0; background: rgba(2, 6, 23, 0.9); border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; gap: 10px; }
+  .hidden { display: none; }
+  .demo { display: flex; align-items: center; gap: 6px; margin: 4px 0; font-weight: 800; }
+  .tile-sm { width: 34px; height: 34px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; background: #475569; }
+  .tile-sm.res { background: #d97706; }
+  button, .link-btn { background: #10b981; color: #020617; border: 0; padding: 8px 14px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 13px; text-decoration: none; }
+  .btn-sec { background: #334155; color: #f8fafc; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
+  .hint { margin-top: 12px; font-size: 12px; color: #94a3b8; text-align: center; max-width: 340px; }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <div class="stats">
+      <div class="stat">Skor: <strong id="score">0</strong></div>
+      <div class="stat">Terbaik: <strong id="best">0</strong></div>
+    </div>
+    <button id="restartBtn" class="btn-sec">Ulangi</button>
+  </div>
+
+  <div class="board-wrap">
+    <div class="grid" id="grid"></div>
+
+    <!-- Layar Mulai / Tutorial Singkat -->
+    <div class="overlay" id="startOverlay">
+      <h2 style="margin:0">2048</h2>
+      <p style="margin:0;font-size:13px;color:#cbd5e1">Geser ubin dengan <strong>Panah</strong> atau <strong>WASD</strong>. Ubin bernomor sama akan bergabung!</p>
+      <div class="demo">
+        <span class="tile-sm">2</span> + <span class="tile-sm">2</span> &rarr; <span class="tile-sm res">4</span>
+      </div>
+      <p style="margin:0;font-size:12px;color:#94a3b8">Tujuan: capai ubin <strong>2048</strong> sebelum papan penuh.</p>
+      <button id="startBtn">Mulai Bermain</button>
+    </div>
+
+    <!-- Layar Menang -->
+    <div class="overlay hidden" id="winOverlay">
+      <h2 style="margin:0;color:#10b981">Selamat! Anda Menang!</h2>
+      <p style="margin:0;font-size:13px;color:#cbd5e1">Anda berhasil mencapai ubin 2048!</p>
+      <p style="margin:0;font-size:14px">Skor: <strong id="winScore">0</strong></p>
+      <div class="actions">
+        <button id="continueBtn">Lanjutkan</button>
+        <button id="winRestartBtn" class="btn-sec">Main Lagi</button>
+      </div>
+    </div>
+
+    <!-- Layar Game Over -->
+    <div class="overlay hidden" id="overOverlay">
+      <h2 style="margin:0;color:#f43f5e">Permainan Berakhir</h2>
+      <p style="margin:0;font-size:13px;color:#cbd5e1">Tidak ada langkah tersisa.</p>
+      <p style="margin:0;font-size:14px">Skor Akhir: <strong id="finalScore">0</strong> &middot; Terbaik: <strong id="finalBest">0</strong></p>
+      <div class="actions">
+        <button id="overRestartBtn">Main Lagi</button>
+        <button id="catalogBtn" class="btn-sec">Kembali ke Katalog</button>
+      </div>
+    </div>
+  </div>
+
+  <p class="hint">Gunakan tombol Panah atau WASD. Terinspirasi dari 2048 oleh Gabriele Cirulli (MIT).</p>
+<script>
+  const colors = { 0:'#334155', 2:'#475569', 4:'#64748b', 8:'#d97706', 16:'#ea580c', 32:'#dc2626', 64:'#e11d48', 128:'#ca8a04', 256:'#16a34a', 512:'#0d9488', 1024:'#2563eb', 2048:'#7c3aed' };
+  let board = Array(16).fill(0), score = 0, best = Number(localStorage.getItem('ah_2048_best') || 0), state = 'ready', wonShown = false, sessionStart = Date.now(), sessionId = '';
+
+  function reportSession() {
+    if (!sessionId) return;
+    const sid = sessionId; sessionId = '';
+    try { window.parent.postMessage({ type: 'ARCADEHUB_SESSION_END', slug: '2048', score, durationSeconds: Math.max(1, Math.round((Date.now() - sessionStart) / 1000)), sessionId: sid }, window.location.origin); } catch {}
+  }
+
+  function hasValidMoves(b) {
+    for (let i = 0; i < 16; i++) {
+      if (b[i] === 0) return true;
+      const r = Math.floor(i / 4), c = i % 4;
+      if (c < 3 && b[i] === b[i + 1]) return true;
+      if (r < 3 && b[i] === b[i + 4]) return true;
+    }
+    return false;
+  }
+
+  function addTile() {
+    const empty = board.map((v, i) => v === 0 ? i : -1).filter(i => i >= 0);
+    if (!empty.length) return;
+    board[empty[Math.floor(Math.random() * empty.length)]] = Math.random() < 0.9 ? 2 : 4;
+  }
+
+  function startGame() {
+    board = Array(16).fill(0);
+    score = 0;
+    wonShown = false;
+    state = 'playing';
+    sessionStart = Date.now();
+    sessionId = '2048-' + sessionStart + '-' + Math.random().toString(36).slice(2, 7);
+    document.getElementById('startOverlay').classList.add('hidden');
+    document.getElementById('winOverlay').classList.add('hidden');
+    document.getElementById('overOverlay').classList.add('hidden');
+    addTile(); addTile();
+    render();
+  }
+
+  function slide(row) {
+    let arr = row.filter(v => v);
+    for (let i = 0; i < arr.length - 1; i++) {
+      if (arr[i] === arr[i + 1]) { arr[i] *= 2; score += arr[i]; arr.splice(i + 1, 1); }
+    }
+    while (arr.length < 4) arr.push(0);
+    return arr;
+  }
+
+  function move(dir) {
+    if (state !== 'playing') return;
+    const prev = board.join(',');
+    for (let r = 0; r < 4; r++) {
+      let line = [];
+      for (let c = 0; c < 4; c++) {
+        const idx = dir === 'L' ? r*4+c : dir === 'R' ? r*4+(3-c) : dir === 'U' ? c*4+r : (3-c)*4+r;
+        line.push(board[idx]);
+      }
+      const next = slide(line);
+      for (let c = 0; c < 4; c++) {
+        const idx = dir === 'L' ? r*4+c : dir === 'R' ? r*4+(3-c) : dir === 'U' ? c*4+r : (3-c)*4+r;
+        board[idx] = next[c];
+      }
+    }
+    if (board.join(',') !== prev) {
+      addTile();
+      if (score > best) { best = score; localStorage.setItem('ah_2048_best', String(best)); }
+      render();
+      if (!wonShown && board.includes(2048)) {
+        wonShown = true;
+        state = 'won';
+        document.getElementById('winScore').textContent = score;
+        document.getElementById('winOverlay').classList.remove('hidden');
+      } else if (!hasValidMoves(board)) {
+        state = 'gameover';
+        reportSession();
+        document.getElementById('finalScore').textContent = score;
+        document.getElementById('finalBest').textContent = best;
+        document.getElementById('overOverlay').classList.remove('hidden');
+      }
+    }
+  }
+
+  function render() {
+    document.getElementById('score').textContent = score;
+    document.getElementById('best').textContent = best;
+    const g = document.getElementById('grid');
+    g.innerHTML = '';
+    board.forEach(v => {
+      const d = document.createElement('div');
+      d.className = 'cell';
+      d.style.background = colors[v] || '#7c3aed';
+      d.textContent = v || '';
+      g.appendChild(d);
+    });
+  }
+
+  window.addEventListener('keydown', e => {
+    const k = e.key.toLowerCase();
+    if (['arrowleft','arrowright','arrowup','arrowdown'].includes(k)) e.preventDefault();
+    if (k === 'arrowleft' || k === 'a') move('L');
+    if (k === 'arrowright' || k === 'd') move('R');
+    if (k === 'arrowup' || k === 'w') move('U');
+    if (k === 'arrowdown' || k === 's') move('D');
+  });
+
+  document.getElementById('startBtn').onclick = startGame;
+  document.getElementById('restartBtn').onclick = startGame;
+  document.getElementById('winRestartBtn').onclick = startGame;
+  document.getElementById('overRestartBtn').onclick = startGame;
+  document.getElementById('continueBtn').onclick = () => { state = 'playing'; document.getElementById('winOverlay').classList.add('hidden'); };
+  document.getElementById('catalogBtn').onclick = () => { window.top.location.href = '/#catalog'; };
+  render();
+</script>
+</body>
+</html>
