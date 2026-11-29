@@ -23,9 +23,10 @@ SOFTWARE.
 ---
 
 Third-Party Notices:
-This MIT license applies to the ArcadeHub platform, C++20/WebAssembly engine,
-and original games developed by ArcadeHub. Third-party open-source games
-bundled under `public/games/` (including 2048, Canvas Breakout, Chromium Dino
-Runner, and Retro Snake) remain the property of their respective authors and
-are distributed under their separate upstream licenses (MIT and BSD-3-Clause),
-as documented on the `/lisensi` attribution page.
+This MIT license applies to the ArcadeHub platform and C++20/WebAssembly
+intelligence engine. Third-party open-source games bundled under `public/games/`
+(including 2048, Canvas Breakout, Chromium Dino Runner, and Retro Snake) remain
+the property of their respective authors and are distributed under their
+separate upstream licenses (MIT and BSD-3-Clause), as documented on the
+`/lisensi` attribution page.
+

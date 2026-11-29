@@ -1,43 +1,32 @@
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "../lib/supabase/client";
 import { Category } from "../types";
-import { REGISTRY_CATEGORIES } from "../lib/gameRegistry";
+import { SEED_CATEGORIES } from "./seedData";
 
 export async function listCategories(): Promise<Category[]> {
   if (!isSupabaseConfigured()) {
-    return REGISTRY_CATEGORIES;
+    return SEED_CATEGORIES;
   }
 
-  try {
-    const supabase = getSupabaseBrowserClient();
-    const { data, error } = await supabase
-      .from("categories")
-      .select("*")
-      .order("name", { ascending: true })
-      .abortSignal(AbortSignal.timeout(5000));
+  const supabase = getSupabaseBrowserClient();
+  const { data, error } = await supabase
+    .from("categories")
+    .select("*")
+    .order("name", { ascending: true })
+    .abortSignal(AbortSignal.timeout(5000));
 
-    if (error) {
-      return REGISTRY_CATEGORIES;
-    }
-
-    const bySlug = new Map<string, Category>();
-    for (const c of REGISTRY_CATEGORIES) {
-      bySlug.set(c.slug, c);
-    }
-    for (const c of data || []) {
-      bySlug.set(c.slug, {
-        id: c.id,
-        name: c.name,
-        slug: c.slug,
-        description: c.description,
-        icon: c.icon,
-        createdAt: c.created_at,
-        updatedAt: c.updated_at,
-      });
-    }
-    return Array.from(bySlug.values());
-  } catch {
-    return REGISTRY_CATEGORIES;
+  if (error) {
+    throw new Error(`Failed to load categories: ${error.message}`);
   }
+
+  return (data || []).map((c) => ({
+    id: c.id,
+    name: c.name,
+    slug: c.slug,
+    description: c.description,
+    icon: c.icon,
+    createdAt: c.created_at,
+    updatedAt: c.updated_at,
+  }));
 }
 
 export async function getCategoryBySlug(slug: string): Promise<Category | null> {

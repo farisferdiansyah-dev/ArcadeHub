@@ -3,82 +3,6 @@ import { Game } from "../types";
 import { getGameById } from "./games";
 
 const localFavoritesStore = new Map<string, Set<string>>();
-const FAVORITES_STORAGE_PREFIX = "arcadehub:v2:favorites:";
-
-function hasLocalStorage(): boolean {
-  try {
-    return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
-  } catch {
-    return false;
-  }
-}
-
-function readLocalFavoriteIds(userId: string): Set<string> {
-  const merged = new Set<string>(localFavoritesStore.get(userId) || []);
-  if (hasLocalStorage()) {
-    try {
-      const raw = window.localStorage.getItem(`${FAVORITES_STORAGE_PREFIX}${userId}`);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          for (const id of parsed) {
-            if (typeof id === "string" && id.length > 0) merged.add(id);
-          }
-        }
-      }
-    } catch {
-      // Ignore malformed storage entries
-    }
-  }
-  localFavoritesStore.set(userId, merged);
-  return merged;
-}
-
-function writeLocalFavoriteIds(userId: string, ids: Set<string>): void {
-  const copy = new Set(ids);
-  localFavoritesStore.set(userId, copy);
-  if (hasLocalStorage()) {
-    try {
-      if (copy.size === 0) {
-        window.localStorage.removeItem(`${FAVORITES_STORAGE_PREFIX}${userId}`);
-      } else {
-        window.localStorage.setItem(
-          `${FAVORITES_STORAGE_PREFIX}${userId}`,
-          JSON.stringify(Array.from(copy))
-        );
-      }
-    } catch {
-      // Ignore storage quota errors
-    }
-  }
-}
-
-export function clearLocalFavoritesStore(userId?: string): void {
-  if (userId) {
-    localFavoritesStore.delete(userId);
-    if (hasLocalStorage()) {
-      try {
-        window.localStorage.removeItem(`${FAVORITES_STORAGE_PREFIX}${userId}`);
-      } catch {
-        // Ignore
-      }
-    }
-    return;
-  }
-  if (hasLocalStorage()) {
-    try {
-      const keysToRemove: string[] = [];
-      for (let i = 0; i < window.localStorage.length; i++) {
-        const k = window.localStorage.key(i);
-        if (k && k.startsWith(FAVORITES_STORAGE_PREFIX)) keysToRemove.push(k);
-      }
-      keysToRemove.forEach((k) => window.localStorage.removeItem(k));
-    } catch {
-      // Ignore
-    }
-  }
-  localFavoritesStore.clear();
-}
 
 interface JoinedFavoriteRow {
   game_id: string;
@@ -117,7 +41,7 @@ interface JoinedFavoriteRow {
 
 export async function getFavorites(userId: string): Promise<Game[]> {
   if (!isSupabaseConfigured()) {
-    const userFavs = readLocalFavoriteIds(userId);
+    const userFavs = localFavoritesStore.get(userId) || new Set();
     const games: Game[] = [];
     for (const gameId of userFavs) {
       const game = await getGameById(gameId);
@@ -144,7 +68,7 @@ export async function getFavorites(userId: string): Promise<Game[]> {
     throw new Error(`Gagal memuat favorit: ${error.message}`);
   }
 
-  const cloudGames: Game[] = ((data || []) as unknown as JoinedFavoriteRow[])
+  return ((data || []) as unknown as JoinedFavoriteRow[])
     .filter((row) => row.games && row.games.is_published)
     .map((row) => {
       const g = row.games!;
@@ -182,27 +106,14 @@ export async function getFavorites(userId: string): Promise<Game[]> {
           : undefined,
       };
     });
-
-  // Merge user-scoped local fallback favorites (for registry games not yet seeded in Cloud)
-  const seenIds = new Set(cloudGames.map((g) => g.id));
-  const localIds = readLocalFavoriteIds(user.id);
-  for (const localGameId of localIds) {
-    if (seenIds.has(localGameId)) continue;
-    const game = await getGameById(localGameId);
-    if (game && game.isPublished) {
-      seenIds.add(game.id);
-      cloudGames.push(game);
-    }
-  }
-
-  return cloudGames;
 }
 
 export async function addFavorite(userId: string, gameId: string): Promise<boolean> {
   if (!isSupabaseConfigured()) {
-    const ids = readLocalFavoriteIds(userId);
-    ids.add(gameId);
-    writeLocalFavoriteIds(userId, ids);
+    if (!localFavoritesStore.has(userId)) {
+      localFavoritesStore.set(userId, new Set());
+    }
+    localFavoritesStore.get(userId)!.add(gameId);
     return true;
   }
 
@@ -223,13 +134,6 @@ export async function addFavorite(userId: string, gameId: string): Promise<boole
   if (error) {
     // 23505 = unique_violation (already favorited) -> treat safely as idempotent success
     if (error.code === "23505") return true;
-    // 23503 = foreign_key_violation for registry-only games not yet seeded in Cloud public.games
-    if (error.code === "23503") {
-      const ids = readLocalFavoriteIds(user.id);
-      ids.add(gameId);
-      writeLocalFavoriteIds(user.id, ids);
-      return true;
-    }
     throw new Error(`Gagal menyimpan favorit: ${error.message}`);
   }
   return true;
@@ -237,9 +141,7 @@ export async function addFavorite(userId: string, gameId: string): Promise<boole
 
 export async function removeFavorite(userId: string, gameId: string): Promise<boolean> {
   if (!isSupabaseConfigured()) {
-    const ids = readLocalFavoriteIds(userId);
-    ids.delete(gameId);
-    writeLocalFavoriteIds(userId, ids);
+    localFavoritesStore.get(userId)?.delete(gameId);
     return true;
   }
 
@@ -250,12 +152,6 @@ export async function removeFavorite(userId: string, gameId: string): Promise<bo
 
   if (!user) {
     throw new Error("Anda harus masuk untuk menghapus favorit.");
-  }
-
-  const localIds = readLocalFavoriteIds(user.id);
-  if (localIds.has(gameId)) {
-    localIds.delete(gameId);
-    writeLocalFavoriteIds(user.id, localIds);
   }
 
   const { error } = await supabase
@@ -273,7 +169,7 @@ export async function removeFavorite(userId: string, gameId: string): Promise<bo
 
 export async function isGameFavorited(userId: string, gameId: string): Promise<boolean> {
   if (!isSupabaseConfigured()) {
-    return readLocalFavoriteIds(userId).has(gameId);
+    return localFavoritesStore.get(userId)?.has(gameId) ?? false;
   }
 
   const supabase = getSupabaseBrowserClient();
@@ -282,10 +178,6 @@ export async function isGameFavorited(userId: string, gameId: string): Promise<b
   } = await supabase.auth.getUser();
 
   if (!user) return false;
-
-  if (readLocalFavoriteIds(user.id).has(gameId)) {
-    return true;
-  }
 
   const { data, error } = await supabase
     .from("favorites")

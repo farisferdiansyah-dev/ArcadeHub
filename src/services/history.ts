@@ -12,155 +12,7 @@ interface LocalHistoryRecord {
 }
 
 const localHistoryStore = new Map<string, Map<string, LocalHistoryRecord>>();
-const localRecordedSessionIds = new Map<string, Set<string>>();
-const HISTORY_STORAGE_PREFIX = "arcadehub:v2:history:";
-const SESSIONS_STORAGE_PREFIX = "arcadehub:v2:history-sessions:";
-
-function hasLocalStorage(): boolean {
-  try {
-    return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
-  } catch {
-    return false;
-  }
-}
-
-function readLocalHistoryMap(userId: string): Map<string, LocalHistoryRecord> {
-  const merged = new Map<string, LocalHistoryRecord>(localHistoryStore.get(userId) || []);
-  if (hasLocalStorage()) {
-    try {
-      const raw = window.localStorage.getItem(`${HISTORY_STORAGE_PREFIX}${userId}`);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Record<string, LocalHistoryRecord>;
-        if (parsed && typeof parsed === "object") {
-          for (const [gameId, rec] of Object.entries(parsed)) {
-            if (!merged.has(gameId) && rec && typeof rec.playCount === "number") {
-              merged.set(gameId, rec);
-            }
-          }
-        }
-      }
-    } catch {
-      // Ignore malformed storage entries
-    }
-  }
-  localHistoryStore.set(userId, merged);
-  return merged;
-}
-
-function writeLocalHistoryMap(userId: string, map: Map<string, LocalHistoryRecord>): void {
-  const copy = new Map(map);
-  localHistoryStore.set(userId, copy);
-  if (hasLocalStorage()) {
-    try {
-      if (copy.size === 0) {
-        window.localStorage.removeItem(`${HISTORY_STORAGE_PREFIX}${userId}`);
-      } else {
-        const obj: Record<string, LocalHistoryRecord> = {};
-        for (const [k, v] of copy.entries()) obj[k] = v;
-        window.localStorage.setItem(`${HISTORY_STORAGE_PREFIX}${userId}`, JSON.stringify(obj));
-      }
-    } catch {
-      // Ignore storage quota errors
-    }
-  }
-}
-
-function readLocalSessionIds(userId: string): Set<string> {
-  const merged = new Set<string>(localRecordedSessionIds.get(userId) || []);
-  if (hasLocalStorage()) {
-    try {
-      const raw = window.localStorage.getItem(`${SESSIONS_STORAGE_PREFIX}${userId}`);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          for (const sid of parsed) {
-            if (typeof sid === "string" && sid.length > 0) merged.add(sid);
-          }
-        }
-      }
-    } catch {
-      // Ignore malformed storage entries
-    }
-  }
-  localRecordedSessionIds.set(userId, merged);
-  return merged;
-}
-
-function writeLocalSessionIds(userId: string, sessions: Set<string>): void {
-  const arr = Array.from(sessions).slice(-200);
-  const capped = new Set(arr);
-  localRecordedSessionIds.set(userId, capped);
-  if (hasLocalStorage()) {
-    try {
-      window.localStorage.setItem(`${SESSIONS_STORAGE_PREFIX}${userId}`, JSON.stringify(arr));
-    } catch {
-      // Ignore storage quota errors
-    }
-  }
-}
-
-function recordLocalHistoryEntry(
-  userId: string,
-  gameId: string,
-  cleanSeconds: number,
-  cleanScore: number,
-  cleanSessionId: string | null,
-  nowIso: string
-): boolean {
-  if (cleanSessionId) {
-    const sessions = readLocalSessionIds(userId);
-    if (sessions.has(cleanSessionId)) {
-      return false; // Duplicate session submission prevented
-    }
-    sessions.add(cleanSessionId);
-    writeLocalSessionIds(userId, sessions);
-  }
-
-  const userMap = readLocalHistoryMap(userId);
-  const prev = userMap.get(gameId);
-  userMap.set(gameId, {
-    playedSeconds: (prev?.playedSeconds || 0) + cleanSeconds,
-    bestScore: Math.max(prev?.bestScore || 0, cleanScore),
-    lastScore: cleanScore,
-    playCount: (prev?.playCount || 0) + 1,
-    lastPlayedAt: nowIso,
-    createdAt: prev?.createdAt || nowIso,
-  });
-  writeLocalHistoryMap(userId, userMap);
-  return true;
-}
-
-export function clearLocalHistoryStore(userId?: string): void {
-  if (userId) {
-    localHistoryStore.delete(userId);
-    localRecordedSessionIds.delete(userId);
-    if (hasLocalStorage()) {
-      try {
-        window.localStorage.removeItem(`${HISTORY_STORAGE_PREFIX}${userId}`);
-        window.localStorage.removeItem(`${SESSIONS_STORAGE_PREFIX}${userId}`);
-      } catch {
-        // Ignore
-      }
-    }
-    return;
-  }
-  if (hasLocalStorage()) {
-    try {
-      const keysToRemove: string[] = [];
-      for (let i = 0; i < window.localStorage.length; i++) {
-        const k = window.localStorage.key(i);
-        if (k && (k.startsWith(HISTORY_STORAGE_PREFIX) || k.startsWith(SESSIONS_STORAGE_PREFIX))) {
-          keysToRemove.push(k);
-        }
-      }
-      keysToRemove.forEach((k) => window.localStorage.removeItem(k));
-    } catch {
-      // Ignore
-    }
-  }
-  localHistoryStore.clear();
-  localRecordedSessionIds.clear();
-}
+const localRecordedSessionIds = new Set<string>();
 
 export function sanitizeDuration(seconds: number): number {
   if (!Number.isFinite(seconds)) return 0;
@@ -202,14 +54,28 @@ export async function recordPlayHistory(
   const nowIso = new Date().toISOString();
 
   if (!isSupabaseConfigured()) {
-    return recordLocalHistoryEntry(
-      userId,
-      gameId,
-      cleanSeconds,
-      cleanScore,
-      cleanSessionId,
-      nowIso
-    );
+    if (cleanSessionId) {
+      const scopedKey = `${userId}:${cleanSessionId}`;
+      if (localRecordedSessionIds.has(scopedKey)) {
+        return false; // Duplicate session submission prevented
+      }
+      localRecordedSessionIds.add(scopedKey);
+    }
+
+    if (!localHistoryStore.has(userId)) {
+      localHistoryStore.set(userId, new Map());
+    }
+    const userMap = localHistoryStore.get(userId)!;
+    const prev = userMap.get(gameId);
+    userMap.set(gameId, {
+      playedSeconds: (prev?.playedSeconds || 0) + cleanSeconds,
+      bestScore: Math.max(prev?.bestScore || 0, cleanScore),
+      lastScore: cleanScore,
+      playCount: (prev?.playCount || 0) + 1,
+      lastPlayedAt: nowIso,
+      createdAt: prev?.createdAt || nowIso,
+    });
+    return true;
   }
 
   const supabase = getSupabaseBrowserClient();
@@ -232,17 +98,6 @@ export async function recordPlayHistory(
     .abortSignal(AbortSignal.timeout(5000));
 
   if (error) {
-    // 23503 = foreign_key_violation for registry games not yet seeded into Cloud public.games
-    if (error.code === "23503") {
-      return recordLocalHistoryEntry(
-        user.id,
-        gameId,
-        cleanSeconds,
-        cleanScore,
-        cleanSessionId,
-        nowIso
-      );
-    }
     throw new Error(`Gagal menyimpan riwayat bermain: ${error.message}`);
   }
   return Boolean(data);
@@ -255,7 +110,7 @@ export async function getPlayHistory(
   const sanitizedLimit = Math.max(1, Math.min(100, Math.floor(limit || 20)));
 
   if (!isSupabaseConfigured()) {
-    const userHistory = readLocalHistoryMap(userId);
+    const userHistory = localHistoryStore.get(userId) || new Map();
     const records: GameHistory[] = [];
     for (const [gameId, rec] of userHistory.entries()) {
       const game = await getGameById(gameId);
@@ -296,7 +151,7 @@ export async function getPlayHistory(
     throw new Error(`Gagal memuat riwayat bermain: ${error.message}`);
   }
 
-  const cloudRecords: GameHistory[] = (data || []).map((row) => {
+  return (data || []).map((row) => {
     const rawCat = row.games?.categories;
     const cat = Array.isArray(rawCat) ? rawCat[0] : rawCat;
     return {
@@ -346,29 +201,4 @@ export async function getPlayHistory(
         : undefined,
     };
   });
-
-  // Merge user-scoped local fallback records (for registry games not yet seeded in Cloud)
-  const seenGameIds = new Set(cloudRecords.map((r) => r.gameId));
-  const localMap = readLocalHistoryMap(user.id);
-  for (const [gameId, rec] of localMap.entries()) {
-    if (seenGameIds.has(gameId)) continue;
-    const game = await getGameById(gameId);
-    seenGameIds.add(gameId);
-    cloudRecords.push({
-      id: `local-hist-${gameId}`,
-      userId: user.id,
-      gameId,
-      playedSeconds: rec.playedSeconds,
-      bestScore: rec.bestScore,
-      lastScore: rec.lastScore,
-      playCount: rec.playCount,
-      lastPlayedAt: rec.lastPlayedAt,
-      createdAt: rec.createdAt,
-      game: game || undefined,
-    });
-  }
-
-  return cloudRecords
-    .sort((a, b) => b.lastPlayedAt.localeCompare(a.lastPlayedAt))
-    .slice(0, sanitizedLimit);
 }
