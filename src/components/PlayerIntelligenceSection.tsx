@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Game, GameHistory } from "@/types";
 import { CATEGORY_LABELS_ID, getLocalizedGameText } from "@/lib/gameGuides";
 import { GameArtwork } from "@/components/GameArtwork";
+import { MangaCardMotion, MangaSection, MangaWordReveal } from "@/components/MangaMotion";
 import {
   analyzePlayer,
   IntelligenceCatalogInput,
@@ -122,24 +123,25 @@ export function PlayerIntelligenceSection({
   return (
     <div className="space-y-12">
       {/* 1. Analisis Pemain */}
-      <section aria-labelledby="analisis-pemain-heading" className="space-y-6 border-b border-rule pb-12">
+      <MangaSection
+        ariaLabelledBy="analisis-pemain-heading"
+        className="space-y-6 border-b-2 border-ink pb-12"
+      >
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="font-mono text-xs uppercase tracking-[0.12em] text-vermilion">
-              Statistik Aktual
-            </p>
-            <h2
+            <span className="manga-kicker manga-kicker-red">STATISTIK AKTUAL</span>
+            <MangaWordReveal
+              as="h2"
               id="analisis-pemain-heading"
-              className="mt-1 font-display text-2xl font-bold tracking-tight text-ink"
-            >
-              Analisis Pemain
-            </h2>
+              text="Analisis Pemain"
+              className="mt-2 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl"
+            />
           </div>
 
           {!isLoading && engineUsed && (
             <p
               data-testid="intelligence-engine-badge"
-              className="font-mono text-[11px] uppercase tracking-wider text-muted"
+              className="border-2 border-ink bg-white px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-ink shadow-manga-sm"
             >
               Mesin: {engineUsed === "wasm" ? "C++20 WebAssembly" : "TypeScript Fallback"}
             </p>
@@ -147,38 +149,38 @@ export function PlayerIntelligenceSection({
         </div>
 
         {engineError ? (
-          <div role="alert" className="border border-vermilion/40 bg-white p-5 text-sm text-vermilion">
+          <div role="alert" className="manga-panel-sm border-crimson p-5 text-sm font-medium text-crimson">
             {engineError}
           </div>
         ) : isLoading ? (
-          <div role="status" className="border border-rule bg-white p-8">
-            <p className="font-mono text-xs uppercase tracking-wider text-muted">
+          <div role="status" className="manga-panel-sm manga-halftone p-8">
+            <p className="font-mono text-xs font-semibold uppercase tracking-wider text-muted">
               Menghitung analisis permainan...
             </p>
           </div>
         ) : !analytics || analytics.total_play_count === 0 ? (
           <div className="space-y-5">
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              <div className="border border-rule bg-white p-4">
-                <p className="font-mono text-[11px] uppercase tracking-wider text-muted">
+              <div className="manga-panel-sm p-4">
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">
                   Total Permainan
                 </p>
                 <p className="mt-2 font-display text-2xl font-bold text-ink">0</p>
               </div>
-              <div className="border border-rule bg-white p-4">
-                <p className="font-mono text-[11px] uppercase tracking-wider text-muted">
+              <div className="manga-panel-sm p-4">
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">
                   Total Waktu Bermain
                 </p>
                 <p className="mt-2 font-display text-2xl font-bold text-ink">0d</p>
               </div>
-              <div className="border border-rule bg-white p-4">
-                <p className="font-mono text-[11px] uppercase tracking-wider text-muted">
+              <div className="manga-panel-sm p-4">
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">
                   Game Unik Dimainkan
                 </p>
                 <p className="mt-2 font-display text-2xl font-bold text-ink">0</p>
               </div>
-              <div className="border border-rule bg-white p-4">
-                <p className="font-mono text-[11px] uppercase tracking-wider text-muted">
+              <div className="manga-panel-sm p-4">
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">
                   Tingkat Aktivitas
                 </p>
                 <p className="mt-2 font-display text-lg font-bold text-ink">
@@ -186,7 +188,7 @@ export function PlayerIntelligenceSection({
                 </p>
               </div>
             </div>
-            <div className="border border-rule bg-white p-6 text-sm text-muted">
+            <div className="manga-panel-sm manga-halftone p-6 text-sm text-muted">
               Belum ada data sesi bermain untuk dianalisis. Mainkan salah satu game untuk melihat
               rata-rata skor, skor tertinggi, dan kategori favorit Anda.
             </div>
@@ -194,8 +196,8 @@ export function PlayerIntelligenceSection({
         ) : (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              <div className="border border-rule bg-white p-5">
-                <p className="font-mono text-[11px] uppercase tracking-wider text-muted">
+              <div className="manga-panel-sm p-5">
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">
                   Total Permainan
                 </p>
                 <p className="mt-2 font-display text-3xl font-bold text-ink">
@@ -203,8 +205,8 @@ export function PlayerIntelligenceSection({
                 </p>
               </div>
 
-              <div className="border border-rule bg-white p-5">
-                <p className="font-mono text-[11px] uppercase tracking-wider text-muted">
+              <div className="manga-panel-sm p-5">
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">
                   Total Waktu Bermain
                 </p>
                 <p className="mt-2 font-display text-3xl font-bold text-ink">
@@ -212,8 +214,8 @@ export function PlayerIntelligenceSection({
                 </p>
               </div>
 
-              <div className="border border-rule bg-white p-5">
-                <p className="font-mono text-[11px] uppercase tracking-wider text-muted">
+              <div className="manga-panel-sm p-5">
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">
                   Game Unik Dimainkan
                 </p>
                 <p className="mt-2 font-display text-3xl font-bold text-ink">
@@ -221,19 +223,19 @@ export function PlayerIntelligenceSection({
                 </p>
               </div>
 
-              <div className="border border-rule bg-white p-5">
-                <p className="font-mono text-[11px] uppercase tracking-wider text-muted">
+              <div className="border-2 border-ink bg-white p-5 shadow-manga-red">
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-crimson">
                   Skor Tertinggi
                 </p>
-                <p className="mt-2 font-display text-3xl font-bold text-vermilion">
+                <p className="mt-2 font-display text-3xl font-bold text-crimson">
                   {analytics.max_best_score.toLocaleString("id-ID")}
                 </p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div className="border border-rule bg-white p-5">
-                <p className="font-mono text-[11px] uppercase tracking-wider text-muted">
+              <div className="manga-panel-sm p-5">
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">
                   Rata-rata Skor
                 </p>
                 <p className="mt-2 font-display text-2xl font-bold text-ink">
@@ -243,8 +245,8 @@ export function PlayerIntelligenceSection({
                 </p>
               </div>
 
-              <div className="border border-rule bg-white p-5">
-                <p className="font-mono text-[11px] uppercase tracking-wider text-muted">
+              <div className="manga-panel-sm p-5">
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">
                   Kategori Favorit
                 </p>
                 <p className="mt-2 font-display text-2xl font-bold text-ink">
@@ -252,8 +254,8 @@ export function PlayerIntelligenceSection({
                 </p>
               </div>
 
-              <div className="border border-rule bg-white p-5">
-                <p className="font-mono text-[11px] uppercase tracking-wider text-muted">
+              <div className="manga-panel-sm manga-halftone p-5">
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">
                   Tingkat Aktivitas
                 </p>
                 <p className="mt-2 font-display text-2xl font-bold text-ink">
@@ -263,34 +265,35 @@ export function PlayerIntelligenceSection({
             </div>
           </div>
         )}
-      </section>
+      </MangaSection>
 
       {/* 2. Rekomendasi Untukmu */}
-      <section aria-labelledby="rekomendasi-untukmu-heading" className="space-y-6 border-b border-rule pb-12">
+      <MangaSection
+        ariaLabelledBy="rekomendasi-untukmu-heading"
+        className="space-y-6 border-b-2 border-ink pb-12"
+      >
         <div>
-          <p className="font-mono text-xs uppercase tracking-[0.12em] text-muted">
-            Pilihan Personal
-          </p>
-          <h2
+          <span className="manga-kicker">PILIHAN PERSONAL</span>
+          <MangaWordReveal
+            as="h2"
             id="rekomendasi-untukmu-heading"
-            className="mt-1 font-display text-2xl font-bold tracking-tight text-ink"
-          >
-            Rekomendasi Untukmu
-          </h2>
+            text="Rekomendasi Untukmu"
+            className="mt-2 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl"
+          />
         </div>
 
         {engineError ? (
-          <div role="alert" className="border border-vermilion/40 bg-white p-5 text-sm text-vermilion">
+          <div role="alert" className="manga-panel-sm border-crimson p-5 text-sm font-medium text-crimson">
             {engineError}
           </div>
         ) : isLoading ? (
-          <div role="status" className="border border-rule bg-white p-8">
-            <p className="font-mono text-xs uppercase tracking-wider text-muted">
+          <div role="status" className="manga-panel-sm manga-halftone p-8">
+            <p className="font-mono text-xs font-semibold uppercase tracking-wider text-muted">
               Menyiapkan rekomendasi game...
             </p>
           </div>
         ) : recommendations.length === 0 ? (
-          <div className="border border-rule bg-white p-8 text-center">
+          <div className="manga-panel-sm p-8 text-center">
             <p className="font-display text-base font-bold text-ink">
               Belum ada rekomendasi tersedia
             </p>
@@ -300,7 +303,7 @@ export function PlayerIntelligenceSection({
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-            {recommendations.slice(0, 4).map((rec) => {
+            {recommendations.slice(0, 4).map((rec, idx) => {
               const catalogGame = catalogById.get(rec.game_id);
               const localized = getLocalizedGameText(
                 rec.slug,
@@ -310,44 +313,45 @@ export function PlayerIntelligenceSection({
               const categoryLabel = formatCategoryLabel(rec.category_slug);
 
               return (
-                <Link
-                  key={rec.game_id}
-                  href={`/games/${rec.slug}`}
-                  className="group flex flex-col border border-rule bg-white transition-all duration-200 hover:-translate-y-0.5 hover:border-ink"
-                >
-                  <div className="aspect-[16/9] w-full overflow-hidden bg-ink">
-                    <GameArtwork
-                      slug={rec.slug}
-                      className="h-full w-full transition-transform duration-300 group-hover:scale-[1.03]"
-                    />
-                  </div>
-
-                  <div className="flex flex-1 flex-col p-5">
-                    <div className="mb-2 flex items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
-                      <span>{categoryLabel}</span>
-                      <span className="text-vermilion">
-                        Skor {rec.score.toFixed(2)}
-                      </span>
+                <MangaCardMotion key={rec.game_id} index={idx} className="h-full">
+                  <Link
+                    href={`/games/${rec.slug}`}
+                    className="group flex h-full flex-col border-2 border-ink bg-white shadow-manga transition-shadow hover:shadow-manga-red"
+                  >
+                    <div className="aspect-[16/9] w-full overflow-hidden border-b-2 border-ink bg-ink">
+                      <GameArtwork
+                        slug={rec.slug}
+                        className="h-full w-full transition-transform duration-300 group-hover:scale-[1.03]"
+                      />
                     </div>
 
-                    <h3 className="font-display text-lg font-bold tracking-tight text-ink transition-colors group-hover:text-vermilion">
-                      {localized.title}
-                    </h3>
+                    <div className="flex flex-1 flex-col p-5">
+                      <div className="mb-2 flex items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-[0.08em]">
+                        <span className="font-semibold text-muted">{categoryLabel}</span>
+                        <span className="border border-ink bg-paper px-1.5 py-0.5 font-bold text-crimson">
+                          Skor {rec.score.toFixed(2)}
+                        </span>
+                      </div>
 
-                    <p className="mt-2 text-sm leading-relaxed text-muted">
-                      {rec.reason}
-                    </p>
+                      <h3 className="font-display text-lg font-bold tracking-tight text-ink transition-colors group-hover:text-crimson">
+                        {localized.title}
+                      </h3>
 
-                    <div className="mt-4 border-t border-rule/70 pt-3 font-mono text-xs font-medium uppercase tracking-wider text-ink transition-colors group-hover:text-vermilion">
-                      Mainkan &rarr;
+                      <p className="mt-2 text-sm leading-relaxed text-muted">
+                        {rec.reason}
+                      </p>
+
+                      <div className="mt-4 border-t-2 border-ink/15 pt-3 font-mono text-xs font-bold uppercase tracking-wider text-ink transition-colors group-hover:text-crimson">
+                        Mainkan &rarr;
+                      </div>
                     </div>
-                  </div>
-                </Link>
+                  </Link>
+                </MangaCardMotion>
               );
             })}
           </div>
         )}
-      </section>
+      </MangaSection>
     </div>
   );
 }

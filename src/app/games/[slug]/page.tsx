@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getGameBySlug } from "@/services/games";
 import { GamePlayer } from "@/components/GamePlayer";
 import { FavoriteButton } from "@/components/FavoriteButton";
+import { MangaSection, MangaWordReveal } from "@/components/MangaMotion";
 import { CATEGORY_LABELS_ID, GAME_GUIDES, getLocalizedGameText } from "@/lib/gameGuides";
 
 export const dynamic = "force-dynamic";
@@ -32,23 +33,26 @@ export default async function GameDetailPage({
       <div>
         <Link
           href="/#catalog"
-          className="inline-flex items-center font-mono text-xs uppercase tracking-wider text-muted transition-colors hover:text-vermilion"
+          className="inline-flex items-center border-2 border-ink bg-white px-3.5 py-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-ink shadow-manga-sm transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-crimson hover:text-white"
         >
           &larr; Kembali ke Katalog Game
         </Link>
       </div>
 
-      {/* Editorial Header */}
-      <header className="space-y-4 border-b border-rule pb-8">
-        <div className="flex flex-wrap items-center gap-3 font-mono text-xs uppercase tracking-[0.1em] text-muted">
-          <span className="text-vermilion">{categoryLabel}</span>
-          <span>&middot;</span>
-          <span>Lisensi {game.license}</span>
+      {/* Manga Issue Title Header */}
+      <header className="manga-panel manga-halftone space-y-4 p-6 sm:p-8">
+        <div className="flex flex-wrap items-center gap-2.5 font-mono text-xs uppercase tracking-[0.1em]">
+          <span className="manga-kicker manga-kicker-red">{categoryLabel}</span>
+          <span className="border-2 border-ink bg-white px-2.5 py-0.5 text-[11px] font-semibold text-ink">
+            Lisensi {game.license}
+          </span>
         </div>
 
-        <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-5xl">
-          {localized.title}
-        </h1>
+        <MangaWordReveal
+          as="h1"
+          text={localized.title}
+          className="font-display text-3xl font-bold tracking-tight text-ink sm:text-5xl"
+        />
 
         <p className="max-w-3xl text-base leading-relaxed text-muted sm:text-lg">
           {localized.description}
@@ -59,32 +63,32 @@ export default async function GameDetailPage({
         </div>
       </header>
 
-      {/* Dark Theater Player Stage */}
+      {/* Dark Ink Theater Player Stage */}
       <GamePlayer game={game} />
 
-      {/* Editorial 2-Column Specification Sheet: Cara Bermain */}
+      {/* Manga 2-Column Specification Sheet: Cara Bermain */}
       {guide && (
-        <section className="space-y-6 border-t border-rule pt-10">
+        <MangaSection className="space-y-6 border-t-2 border-ink pt-10">
           <div>
-            <p className="font-mono text-xs uppercase tracking-[0.12em] text-muted">
-              Panduan Singkat
-            </p>
-            <h2 className="mt-1 font-display text-2xl font-bold tracking-tight text-ink">
-              Cara Bermain
-            </h2>
+            <span className="manga-kicker">PANDUAN SINGKAT</span>
+            <MangaWordReveal
+              as="h2"
+              text="Cara Bermain"
+              className="mt-2 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl"
+            />
           </div>
 
-          <div className="grid grid-cols-1 gap-x-12 gap-y-8 border-t border-rule pt-6 text-sm md:grid-cols-2">
-            <div className="space-y-6">
+          <div className="grid grid-cols-1 gap-6 text-sm md:grid-cols-2">
+            <div className="manga-panel-sm space-y-5 p-6">
               <div>
-                <h3 className="font-mono text-xs font-medium uppercase tracking-[0.1em] text-vermilion">
+                <h3 className="font-mono text-xs font-bold uppercase tracking-[0.1em] text-crimson">
                   01 / Tujuan Permainan
                 </h3>
                 <p className="mt-2 leading-relaxed text-ink">{guide.objective}</p>
               </div>
 
-              <div className="border-t border-rule pt-5">
-                <h3 className="font-mono text-xs font-medium uppercase tracking-[0.1em] text-muted">
+              <div className="border-t-2 border-ink/15 pt-5">
+                <h3 className="font-mono text-xs font-bold uppercase tracking-[0.1em] text-muted">
                   02 / Aturan Dasar
                 </h3>
                 <ul className="mt-2 list-disc space-y-1.5 pl-4 leading-relaxed text-muted">
@@ -94,17 +98,17 @@ export default async function GameDetailPage({
                 </ul>
               </div>
 
-              <div className="border-t border-rule pt-5">
-                <h3 className="font-mono text-xs font-medium uppercase tracking-[0.1em] text-muted">
+              <div className="border-t-2 border-ink/15 pt-5">
+                <h3 className="font-mono text-xs font-bold uppercase tracking-[0.1em] text-muted">
                   03 / Cara Mendapatkan Skor
                 </h3>
                 <p className="mt-2 leading-relaxed text-muted">{guide.scoring}</p>
               </div>
             </div>
 
-            <div className="space-y-6">
+            <div className="manga-panel-sm space-y-5 p-6">
               <div>
-                <h3 className="font-mono text-xs font-medium uppercase tracking-[0.1em] text-muted">
+                <h3 className="font-mono text-xs font-bold uppercase tracking-[0.1em] text-muted">
                   04 / Kontrol
                 </h3>
                 <ul className="mt-2 list-disc space-y-1.5 pl-4 leading-relaxed text-ink">
@@ -114,32 +118,32 @@ export default async function GameDetailPage({
                 </ul>
               </div>
 
-              <div className="border-t border-rule pt-5">
-                <h3 className="font-mono text-xs font-medium uppercase tracking-[0.1em] text-muted">
+              <div className="border-t-2 border-ink/15 pt-5">
+                <h3 className="font-mono text-xs font-bold uppercase tracking-[0.1em] text-muted">
                   05 / Kondisi Menang
                 </h3>
                 <p className="mt-2 leading-relaxed text-muted">{guide.winCondition}</p>
               </div>
 
-              <div className="border-t border-rule pt-5">
-                <h3 className="font-mono text-xs font-medium uppercase tracking-[0.1em] text-vermilion">
+              <div className="border-t-2 border-ink/15 pt-5">
+                <h3 className="font-mono text-xs font-bold uppercase tracking-[0.1em] text-crimson">
                   06 / Kondisi Game Over
                 </h3>
                 <p className="mt-2 leading-relaxed text-ink">{guide.gameOverCondition}</p>
               </div>
             </div>
           </div>
-        </section>
+        </MangaSection>
       )}
 
-      {/* Quiet Attribution Strip */}
-      <section className="flex flex-wrap items-center justify-between gap-3 border-t border-rule pt-6 text-xs text-muted">
+      {/* Manga Attribution Strip */}
+      <section className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-ink pt-6 text-xs text-muted">
         <p>
-          Karya: <span className="font-medium text-ink">{game.author}</span> &middot; Lisensi {game.license}
+          Karya: <span className="font-semibold text-ink">{game.author}</span> &middot; Lisensi {game.license}
         </p>
         <Link
           href="/lisensi"
-          className="font-mono uppercase tracking-wider text-ink underline decoration-rule underline-offset-4 transition-colors hover:text-vermilion hover:decoration-vermilion"
+          className="font-mono font-semibold uppercase tracking-wider text-ink underline decoration-2 underline-offset-4 transition-colors hover:text-crimson"
         >
           Lihat Kredit &amp; Lisensi &rarr;
         </Link>

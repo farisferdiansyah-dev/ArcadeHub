@@ -3,10 +3,12 @@
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { motion } from "motion/react";
 import { useAuth } from "@/components/AuthProvider";
 import { AVATAR_PRESETS, PlayerAvatar } from "@/components/PlayerAvatar";
 import { GameCard } from "@/components/GameCard";
 import { PlayerIntelligenceSection } from "@/components/PlayerIntelligenceSection";
+import { MangaSection, MangaWordReveal } from "@/components/MangaMotion";
 import { getMyProfile, updateMyProfile } from "@/services/profile";
 import { getFavorites } from "@/services/favorites";
 import { getPlayHistory } from "@/services/history";
@@ -75,7 +77,7 @@ export default function ProfilPage() {
   if (authLoading) {
     return (
       <main className="mx-auto max-w-5xl px-4 py-16 sm:px-6">
-        <p role="status" className="font-mono text-xs uppercase tracking-wider text-muted">
+        <p role="status" className="font-mono text-xs font-semibold uppercase tracking-wider text-muted">
           Memuat sesi akun...
         </p>
       </main>
@@ -114,34 +116,35 @@ export default function ProfilPage() {
 
   return (
     <main className="mx-auto max-w-5xl space-y-12 px-4 py-12 sm:px-6 lg:px-8">
-      {/* Header */}
-      <header className="flex flex-wrap items-center justify-between gap-6 border-b border-rule pb-8">
+      {/* Manga Player Dossier Header */}
+      <header className="manga-panel manga-halftone flex flex-wrap items-center justify-between gap-6 p-6 sm:p-8">
         <div className="flex items-center gap-4">
-          <PlayerAvatar avatarUrl={avatarUrl} size={64} />
+          <div className="border-2 border-ink bg-white p-1 shadow-manga-sm">
+            <PlayerAvatar avatarUrl={avatarUrl} size={64} />
+          </div>
           <div>
-            <p className="font-mono text-xs uppercase tracking-[0.12em] text-vermilion">
-              Profil Pemain
-            </p>
-            <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+            <span className="manga-kicker manga-kicker-red">PROFIL PEMAIN</span>
+            <h1 className="mt-2 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
               {profile?.displayName || displayName || "Pemain"}
             </h1>
-            <p className="mt-0.5 font-mono text-xs text-muted">
+            <p className="mt-0.5 font-mono text-xs font-medium text-muted">
               @{profile?.username || username || "pemain"} &middot; {user.email}
             </p>
           </div>
         </div>
 
-        <button
+        <motion.button
           type="button"
+          whileTap={{ scale: 0.96 }}
           onClick={handleLogout}
-          className="border border-rule bg-white px-5 py-2.5 font-mono text-xs font-medium uppercase tracking-wider text-ink transition-colors hover:border-vermilion hover:text-vermilion"
+          className="border-2 border-ink bg-white px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-ink shadow-manga-sm transition-colors hover:bg-crimson hover:text-white"
         >
           Keluar
-        </button>
+        </motion.button>
       </header>
 
       {loadError && (
-        <div role="alert" className="border border-vermilion/40 bg-white p-4 text-sm text-vermilion">
+        <div role="alert" className="manga-panel-sm border-crimson p-4 text-sm font-medium text-crimson">
           {loadError}
         </div>
       )}
@@ -155,22 +158,22 @@ export default function ProfilPage() {
       />
 
       {/* Game History & Best Scores */}
-      <section className="space-y-6 border-b border-rule pb-12">
+      <MangaSection className="space-y-6 border-b-2 border-ink pb-12">
         <div>
-          <p className="font-mono text-xs uppercase tracking-[0.12em] text-muted">
-            Aktivitas &amp; Rekor Pribadi
-          </p>
-          <h2 className="mt-1 font-display text-2xl font-bold tracking-tight text-ink">
-            Skor Terbaik &amp; Riwayat Bermain
-          </h2>
+          <span className="manga-kicker">AKTIVITAS &amp; REKOR PRIBADI</span>
+          <MangaWordReveal
+            as="h2"
+            text="Skor Terbaik & Riwayat Bermain"
+            className="mt-2 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl"
+          />
         </div>
 
         {dataLoading ? (
-          <p role="status" className="font-mono text-xs uppercase tracking-wider text-muted">
+          <p role="status" className="font-mono text-xs font-semibold uppercase tracking-wider text-muted">
             Memuat riwayat bermain...
           </p>
         ) : history.length === 0 ? (
-          <div className="border border-rule bg-white p-10 text-center">
+          <div className="manga-panel-sm manga-halftone p-10 text-center">
             <p className="font-display text-base font-bold text-ink">
               Belum ada riwayat bermain
             </p>
@@ -179,7 +182,7 @@ export default function ProfilPage() {
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-rule border-y border-rule bg-white">
+          <div className="manga-panel divide-y-2 divide-ink/15">
             {history.map((item) => {
               const title = item.game
                 ? getLocalizedGameText(item.game.slug, item.game.title, item.game.description).title
@@ -194,7 +197,7 @@ export default function ProfilPage() {
                     {slug ? (
                       <Link
                         href={`/games/${slug}`}
-                        className="font-display text-base font-bold text-ink hover:text-vermilion"
+                        className="font-display text-base font-bold text-ink hover:text-crimson"
                       >
                         {title}
                       </Link>
@@ -207,7 +210,7 @@ export default function ProfilPage() {
                   </div>
                   <div className="font-mono text-xs sm:col-span-4">
                     <span className="text-muted">Skor Terbaik: </span>
-                    <strong className="text-sm text-vermilion">{item.bestScore}</strong>
+                    <strong className="text-sm text-crimson">{item.bestScore}</strong>
                     <span className="ml-3 text-muted">Terakhir: {item.lastScore}</span>
                   </div>
                   <div className="font-mono text-xs text-muted sm:col-span-3 sm:text-right">
@@ -222,27 +225,27 @@ export default function ProfilPage() {
             })}
           </div>
         )}
-      </section>
+      </MangaSection>
 
       {/* Edit Profile Form */}
-      <section className="space-y-6 border-b border-rule pb-12">
+      <MangaSection className="space-y-6 border-b-2 border-ink pb-12">
         <div>
-          <p className="font-mono text-xs uppercase tracking-[0.12em] text-muted">
-            Pengaturan Akun
-          </p>
-          <h2 className="mt-1 font-display text-2xl font-bold tracking-tight text-ink">
-            Ubah Profil
-          </h2>
+          <span className="manga-kicker">PENGATURAN AKUN</span>
+          <MangaWordReveal
+            as="h2"
+            text="Ubah Profil"
+            className="mt-2 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl"
+          />
         </div>
 
-        <form onSubmit={handleSaveProfile} className="max-w-2xl space-y-6">
+        <form onSubmit={handleSaveProfile} className="manga-panel max-w-2xl space-y-6 p-6 sm:p-8">
           {saveMessage && (
-            <div role="status" className="border border-ink bg-white px-4 py-3 text-sm text-ink">
+            <div role="status" className="border-2 border-ink bg-paper px-4 py-3 text-sm font-medium text-ink">
               {saveMessage}
             </div>
           )}
           {saveError && (
-            <div role="alert" className="border border-vermilion/40 bg-white px-4 py-3 text-sm text-vermilion">
+            <div role="alert" className="border-2 border-crimson bg-paper px-4 py-3 text-sm font-medium text-crimson">
               {saveError}
             </div>
           )}
@@ -251,7 +254,7 @@ export default function ProfilPage() {
             <div>
               <label
                 htmlFor="profile-display-name"
-                className="block font-mono text-xs uppercase tracking-wider text-muted"
+                className="block font-mono text-xs font-semibold uppercase tracking-wider text-ink"
               >
                 Nama Tampilan
               </label>
@@ -263,14 +266,14 @@ export default function ProfilPage() {
                 maxLength={40}
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
-                className="mt-1.5 w-full border border-rule bg-white px-3.5 py-2.5 text-sm text-ink focus:border-vermilion focus:outline-none"
+                className="mt-1.5 w-full border-2 border-ink bg-paper px-3.5 py-2.5 text-sm text-ink focus:border-crimson focus:bg-white focus:outline-none"
               />
             </div>
 
             <div>
               <label
                 htmlFor="profile-username"
-                className="block font-mono text-xs uppercase tracking-wider text-muted"
+                className="block font-mono text-xs font-semibold uppercase tracking-wider text-ink"
               >
                 Username
               </label>
@@ -282,14 +285,14 @@ export default function ProfilPage() {
                 maxLength={24}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                className="mt-1.5 w-full border border-rule bg-white px-3.5 py-2.5 font-mono text-sm text-ink focus:border-vermilion focus:outline-none"
+                className="mt-1.5 w-full border-2 border-ink bg-paper px-3.5 py-2.5 font-mono text-sm text-ink focus:border-crimson focus:bg-white focus:outline-none"
               />
             </div>
           </div>
 
           {/* Geometric Avatar Presets */}
           <div>
-            <p className="font-mono text-xs uppercase tracking-wider text-muted">
+            <p className="font-mono text-xs font-semibold uppercase tracking-wider text-ink">
               Pilih Avatar Geometris
             </p>
             <div className="mt-3 flex flex-wrap gap-3" role="radiogroup" aria-label="Pilih Avatar">
@@ -302,14 +305,14 @@ export default function ProfilPage() {
                     role="radio"
                     aria-checked={selected}
                     onClick={() => setAvatarUrl(preset.id)}
-                    className={`flex flex-col items-center gap-1.5 border p-2 transition-colors ${
+                    className={`flex flex-col items-center gap-1.5 border-2 p-2 transition-all ${
                       selected
-                        ? "border-vermilion bg-white"
-                        : "border-rule bg-paper hover:border-ink"
+                        ? "border-crimson bg-white shadow-manga-red"
+                        : "border-ink bg-paper hover:bg-white"
                     }`}
                   >
                     <PlayerAvatar avatarUrl={preset.id} size={44} />
-                    <span className="font-mono text-[10px] uppercase tracking-wider text-ink">
+                    <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink">
                       {preset.label}
                     </span>
                   </button>
@@ -318,35 +321,34 @@ export default function ProfilPage() {
             </div>
           </div>
 
-          <button
+          <motion.button
             type="submit"
+            whileTap={{ scale: 0.98 }}
             disabled={isSaving}
-            className="bg-vermilion px-6 py-3 font-mono text-xs font-semibold uppercase tracking-wider text-white transition-colors hover:bg-ink disabled:opacity-50"
+            className="border-2 border-ink bg-crimson px-6 py-3 font-mono text-xs font-bold uppercase tracking-wider text-white shadow-manga-sm transition-colors hover:bg-crimson-dark disabled:opacity-50"
           >
             {isSaving ? "Menyimpan..." : "Simpan Perubahan"}
-          </button>
+          </motion.button>
         </form>
-      </section>
+      </MangaSection>
 
       {/* Saved Favorites Section */}
-      <section className="space-y-6">
+      <MangaSection className="space-y-6">
         <div className="flex items-end justify-between">
           <div>
-            <p className="font-mono text-xs uppercase tracking-[0.12em] text-muted">
-              Koleksi Pribadi
-            </p>
-            <h2 className="mt-1 font-display text-2xl font-bold tracking-tight text-ink">
+            <span className="manga-kicker">KOLEKSI PRIBADI</span>
+            <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
               Game Favorit Saya ({favorites.length})
             </h2>
           </div>
         </div>
 
         {dataLoading ? (
-          <p role="status" className="font-mono text-xs uppercase tracking-wider text-muted">
+          <p role="status" className="font-mono text-xs font-semibold uppercase tracking-wider text-muted">
             Memuat favorit...
           </p>
         ) : favorites.length === 0 ? (
-          <div className="border border-rule bg-white p-10 text-center">
+          <div className="manga-panel-sm manga-halftone p-10 text-center">
             <p className="font-display text-base font-bold text-ink">
               Belum ada game favorit
             </p>
@@ -355,7 +357,7 @@ export default function ProfilPage() {
             </p>
             <Link
               href="/#catalog"
-              className="mt-5 inline-block bg-vermilion px-5 py-2.5 font-mono text-xs font-medium uppercase tracking-wider text-white transition-colors hover:bg-ink"
+              className="mt-5 inline-block border-2 border-ink bg-crimson px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-white shadow-manga-sm transition-colors hover:bg-crimson-dark"
             >
               Jelajahi Katalog Game
             </Link>
@@ -367,7 +369,7 @@ export default function ProfilPage() {
             ))}
           </div>
         )}
-      </section>
+      </MangaSection>
     </main>
   );
 }

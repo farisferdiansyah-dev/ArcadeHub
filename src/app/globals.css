@@ -3,19 +3,77 @@
 @tailwind utilities;
 
 :root {
-  --bg-paper: #f6f5f0;
-  --bg-stone: #edebe4;
-  --bg-obsidian: #111110;
-  --ink-primary: #111110;
+  --bg-paper: #f6f3ea;
+  --bg-stone: #ece8dd;
+  --bg-screentone: #dfdbd0;
+  --bg-obsidian: #171717;
+  --ink-primary: #171717;
   --ink-muted: #57554e;
-  --rule-hairline: #ddd9ce;
-  --accent-vermilion: #d9381e;
+  --neutral-secondary: #b8b5ae;
+  --accent-crimson: #c1121f;
+  --accent-crimson-dark: #8f1019;
 }
 
 body {
   background-color: var(--bg-paper);
   color: var(--ink-primary);
   font-feature-settings: "ss01" on, "cv01" on;
+}
+
+/* Subtle Manga Ben-Day halftone screentone texture */
+.manga-halftone {
+  background-image: radial-gradient(rgba(23, 23, 23, 0.085) 1px, transparent 1px);
+  background-size: 7px 7px;
+}
+
+.manga-halftone-dark {
+  background-image: radial-gradient(rgba(246, 243, 234, 0.1) 1px, transparent 1px);
+  background-size: 8px 8px;
+}
+
+/* Restrained diagonal manga speed-line decoration */
+.manga-speedlines {
+  background-image: repeating-linear-gradient(
+    -55deg,
+    transparent,
+    transparent 10px,
+    rgba(193, 18, 31, 0.065) 10px,
+    rgba(193, 18, 31, 0.065) 11px
+  );
+}
+
+/* Crisp comic panel frame */
+.manga-panel {
+  border: 2px solid #171717;
+  background-color: #ffffff;
+  box-shadow: 4px 4px 0px #171717;
+}
+
+.manga-panel-sm {
+  border: 2px solid #171717;
+  background-color: #ffffff;
+  box-shadow: 3px 3px 0px #171717;
+}
+
+.manga-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 1.5px solid #171717;
+  background-color: #171717;
+  color: #f6f3ea;
+  padding: 0.2rem 0.6rem;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.manga-kicker-red {
+  border-color: #171717;
+  background-color: #c1121f;
+  color: #ffffff;
 }
 
 @keyframes editorialEnter {

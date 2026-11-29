@@ -1,10 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { motion } from "motion/react";
 import { Category, Game } from "@/types";
 import { listGames } from "@/services/games";
 import { CATEGORY_LABELS_ID, getLocalizedGameText } from "@/lib/gameGuides";
 import { GameCard } from "./GameCard";
+import { MangaSection, MangaWordReveal } from "./MangaMotion";
 
 interface GameCatalogProps {
   initialGames: Game[];
@@ -65,15 +67,18 @@ export function GameCatalog({
   }
 
   return (
-    <section id="catalog" className="scroll-mt-20 space-y-8 border-t border-rule pt-12">
+    <MangaSection
+      id="catalog"
+      className="scroll-mt-20 space-y-8 border-t-2 border-ink pt-12"
+    >
       <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="font-mono text-xs uppercase tracking-[0.12em] text-muted">
-            Indeks Koleksi
-          </p>
-          <h2 className="mt-1 font-display text-3xl font-bold tracking-tight text-ink">
-            Katalog Game
-          </h2>
+          <span className="manga-kicker">CH.02 // INDEKS KOLEKSI</span>
+          <MangaWordReveal
+            as="h2"
+            text="Katalog Game"
+            className="mt-2 font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl"
+          />
         </div>
 
         <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
@@ -86,33 +91,34 @@ export function GameCatalog({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Cari Game..."
-            className="w-full border-b border-ink/40 bg-transparent px-1 py-2 text-sm text-ink placeholder-muted focus:border-vermilion focus:outline-none sm:w-64"
+            className="w-full border-2 border-ink bg-white px-3.5 py-2 text-sm font-medium text-ink placeholder-muted shadow-manga-sm focus:border-crimson focus:outline-none sm:w-64"
           />
           {hasActiveFilters && (
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.96 }}
               onClick={handleClearFilters}
-              className="border border-rule bg-white px-3.5 py-2 font-mono text-xs font-medium uppercase tracking-wider text-ink transition-colors hover:border-ink"
+              className="border-2 border-ink bg-paper px-3.5 py-2 font-mono text-xs font-semibold uppercase tracking-wider text-ink shadow-manga-sm transition-colors hover:bg-ink hover:text-paper"
             >
               Hapus Filter
-            </button>
+            </motion.button>
           )}
         </div>
       </div>
 
-      {/* Horizontal Underline Category Tabs */}
+      {/* Manga Chapter Category Tabs */}
       <div
-        className="flex items-center gap-6 overflow-x-auto border-b border-rule pb-px"
+        className="flex items-center gap-2.5 overflow-x-auto pb-2"
         role="group"
         aria-label="Filter berdasarkan kategori"
       >
         <button
           type="button"
           onClick={() => setSelectedCategory("")}
-          className={`shrink-0 border-b-2 pb-3 text-sm font-medium transition-colors ${
+          className={`shrink-0 border-2 border-ink px-3.5 py-1.5 font-mono text-xs font-semibold uppercase tracking-wider transition-all ${
             selectedCategory === ""
-              ? "border-vermilion text-ink"
-              : "border-transparent text-muted hover:text-ink"
+              ? "bg-ink text-paper shadow-manga-red"
+              : "bg-white text-ink hover:bg-stone"
           }`}
         >
           Semua ({publishedGames.length})
@@ -122,10 +128,10 @@ export function GameCatalog({
             key={cat.id}
             type="button"
             onClick={() => setSelectedCategory(cat.slug)}
-            className={`shrink-0 border-b-2 pb-3 text-sm font-medium transition-colors ${
+            className={`shrink-0 border-2 border-ink px-3.5 py-1.5 font-mono text-xs font-semibold uppercase tracking-wider transition-all ${
               selectedCategory === cat.slug
-                ? "border-vermilion text-ink"
-                : "border-transparent text-muted hover:text-ink"
+                ? "bg-crimson text-white shadow-manga-sm"
+                : "bg-white text-ink hover:bg-stone"
             }`}
           >
             {CATEGORY_LABELS_ID[cat.slug] || cat.name}
@@ -143,7 +149,7 @@ export function GameCatalog({
           {[1, 2, 3, 4].map((n) => (
             <div
               key={n}
-              className="h-72 animate-pulse border border-rule bg-stone"
+              className="manga-halftone h-72 animate-pulse border-2 border-ink bg-stone"
             />
           ))}
         </div>
@@ -153,22 +159,23 @@ export function GameCatalog({
       {!isLoading && error && (
         <div
           role="alert"
-          className="border border-vermilion/40 bg-white p-8 text-center"
+          className="manga-panel border-crimson p-8 text-center"
         >
-          <p className="text-sm font-medium text-vermilion">{error}</p>
-          <button
+          <p className="text-sm font-semibold text-crimson">{error}</p>
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.96 }}
             onClick={handleRetry}
-            className="mt-4 bg-ink px-5 py-2.5 font-mono text-xs font-medium uppercase tracking-wider text-paper transition-colors hover:bg-vermilion"
+            className="mt-4 border-2 border-ink bg-ink px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-paper shadow-manga-red transition-colors hover:bg-crimson"
           >
             Coba Lagi
-          </button>
+          </motion.button>
         </div>
       )}
 
       {/* Empty / Zero-Result State */}
       {!isLoading && !error && filteredGames.length === 0 && (
-        <div className="border border-rule bg-white p-12 text-center">
+        <div className="manga-panel manga-halftone p-12 text-center">
           <p className="font-display text-lg font-bold text-ink">Game tidak ditemukan</p>
           <p className="mt-1.5 text-sm text-muted">
             {hasActiveFilters
@@ -176,18 +183,19 @@ export function GameCatalog({
               : "Belum ada game yang tersedia saat ini."}
           </p>
           {hasActiveFilters && (
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.96 }}
               onClick={handleClearFilters}
-              className="mt-5 bg-vermilion px-5 py-2.5 font-mono text-xs font-medium uppercase tracking-wider text-white transition-colors hover:bg-ink"
+              className="mt-5 border-2 border-ink bg-crimson px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-white shadow-manga-sm transition-colors hover:bg-crimson-dark"
             >
               Hapus Filter
-            </button>
+            </motion.button>
           )}
         </div>
       )}
 
-      {/* Editorial 2-Column Gallery */}
+      {/* Manga 2-Column Panel Gallery */}
       {!isLoading && !error && filteredGames.length > 0 && (
         <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
           {filteredGames.map((game, idx) => (
@@ -195,6 +203,6 @@ export function GameCatalog({
           ))}
         </div>
       )}
-    </section>
+    </MangaSection>
   );
 }

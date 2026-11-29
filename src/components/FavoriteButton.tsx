@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { motion } from "motion/react";
 import { useAuth } from "./AuthProvider";
 import { addFavorite, isGameFavorited, removeFavorite } from "@/services/favorites";
 
@@ -60,14 +61,16 @@ export function FavoriteButton({ gameId }: { gameId: string }) {
 
   return (
     <div className="flex flex-col items-start gap-2">
-      <button
+      <motion.button
         type="button"
+        whileHover={{ x: -1, y: -1 }}
+        whileTap={{ x: 1, y: 1, scale: 0.98 }}
         disabled={authLoading || isBusy}
         onClick={handleToggle}
-        className={`inline-flex items-center gap-2 border px-4 py-2 font-mono text-xs font-medium uppercase tracking-wider transition-colors disabled:opacity-50 ${
+        className={`inline-flex items-center gap-2 border-2 border-ink px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider shadow-manga-sm transition-colors disabled:opacity-50 ${
           favorited
-            ? "border-vermilion bg-vermilion text-white hover:bg-ink hover:border-ink"
-            : "border-rule bg-white text-ink hover:border-ink"
+            ? "bg-crimson text-white hover:bg-crimson-dark"
+            : "bg-white text-ink hover:bg-stone"
         }`}
       >
         <span>{favorited ? "★" : "☆"}</span>
@@ -78,25 +81,25 @@ export function FavoriteButton({ gameId }: { gameId: string }) {
             ? "Tersimpan di Favorit"
             : "Simpan ke Favorit"}
         </span>
-      </button>
+      </motion.button>
 
       {showLoginPrompt && !user && (
-        <p role="status" className="text-xs text-muted">
+        <p role="status" className="text-xs font-medium text-muted">
           Masuk untuk menyimpan favorit.{" "}
-          <Link href="/masuk" className="font-medium text-vermilion underline hover:text-ink">
+          <Link href="/masuk" className="font-semibold text-crimson underline hover:text-ink">
             Masuk sekarang &rarr;
           </Link>
         </p>
       )}
 
       {feedback && (
-        <p role="status" className="text-xs text-muted">
+        <p role="status" className="text-xs font-medium text-muted">
           {feedback}
         </p>
       )}
 
       {error && (
-        <p role="alert" className="text-xs text-vermilion">
+        <p role="alert" className="text-xs font-semibold text-crimson">
           {error}
         </p>
       )}

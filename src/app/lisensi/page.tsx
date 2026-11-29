@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { listGames } from "@/services/games";
 import { getLocalizedGameText } from "@/lib/gameGuides";
+import { MangaWordReveal } from "@/components/MangaMotion";
 import { Game } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -21,39 +22,39 @@ export default async function LisensiPage() {
       <div>
         <Link
           href="/"
-          className="inline-flex items-center font-mono text-xs uppercase tracking-wider text-muted transition-colors hover:text-vermilion"
+          className="inline-flex items-center border-2 border-ink bg-white px-3.5 py-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-ink shadow-manga-sm transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-crimson hover:text-white"
         >
           &larr; Kembali ke Beranda
         </Link>
       </div>
 
-      <header className="space-y-3 border-b border-rule pb-8">
-        <p className="font-mono text-xs uppercase tracking-[0.12em] text-vermilion">
-          Atribusi &amp; Kepatuhan
-        </p>
-        <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-          Kredit &amp; Lisensi Sumber Terbuka
-        </h1>
+      <header className="manga-panel manga-halftone space-y-3 p-6 sm:p-8">
+        <span className="manga-kicker manga-kicker-red">ATRIBUSI &amp; KEPATUHAN</span>
+        <MangaWordReveal
+          as="h1"
+          text="Kredit & Lisensi Sumber Terbuka"
+          className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl"
+        />
         <p className="max-w-2xl text-sm leading-relaxed text-muted">
           ArcadeHub menghormati hak cipta dan lisensi seluruh karya sumber terbuka yang ditampilkan di platform ini.
         </p>
       </header>
 
       {loadError && (
-        <div role="alert" className="border border-vermilion/40 bg-white p-5 text-sm text-vermilion">
+        <div role="alert" className="manga-panel-sm border-crimson p-5 text-sm font-medium text-crimson">
           {loadError}
         </div>
       )}
 
-      <div className="divide-y divide-rule border-b border-rule">
+      <div className="manga-panel divide-y-2 divide-ink/15">
         {games.map((game, idx) => {
           const localized = getLocalizedGameText(game.slug, game.title, game.description);
           return (
             <div
               key={game.id}
-              className="grid grid-cols-1 gap-3 py-6 sm:grid-cols-12 sm:items-baseline"
+              className="grid grid-cols-1 gap-3 p-6 sm:grid-cols-12 sm:items-baseline"
             >
-              <div className="font-mono text-xs text-muted sm:col-span-1">
+              <div className="font-mono text-xs font-bold text-crimson sm:col-span-1">
                 {String(idx + 1).padStart(2, "0")}
               </div>
               <div className="sm:col-span-5">
@@ -65,13 +66,13 @@ export default async function LisensiPage() {
                 </p>
               </div>
               <div className="text-sm text-ink sm:col-span-4">
-                <p>{game.author}</p>
+                <p className="font-medium">{game.author}</p>
                 <p className="mt-0.5 text-xs text-muted">
                   Didistribusikan sesuai lisensi {game.license}.
                 </p>
               </div>
               <div className="sm:col-span-2 sm:text-right">
-                <span className="inline-block border border-rule bg-white px-2.5 py-1 font-mono text-xs font-medium text-ink">
+                <span className="inline-block border-2 border-ink bg-paper px-2.5 py-1 font-mono text-xs font-bold text-ink">
                   {game.license}
                 </span>
               </div>

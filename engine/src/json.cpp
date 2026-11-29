@@ -43,26 +43,43 @@ std::optional<std::string> parse_string(std::string_view s, size_t& pos) {
         if (c == '\\') {
             if (pos >= s.size()) return std::nullopt;
             char esc = s[pos++];
-            if (esc == '"' || esc == '\\' || esc == '/') res += esc;
-            else if (esc == 'b') res += '\b';
-            else if (esc == 'f') res += '\f';
-            else if (esc == 'n') res += '\n';
-            else if (esc == 't') res += '\t';
-            else if (esc == 'r') res += '\r';
-            else if (esc == 'u') {
-                if (pos + 4 > s.size()) return std::nullopt;
-                unsigned int cp = 0;
-                for (int i = 0; i < 4; ++i) {
-                    char h = s[pos++];
-                    cp <<= 4;
-                    if (h >= '0' && h <= '9') cp |= (h - '0');
-                    else if (h >= 'a' && h <= 'f') cp |= (h - 'a' + 10);
-                    else if (h >= 'A' && h <= 'F') cp |= (h - 'A' + 10);
-                    else return std::nullopt;
+            switch (esc) {
+                case '"':
+                case '\\':
+                case '/':
+                    res += esc;
+                    break;
+                case 'b':
+                    res += '\b';
+                    break;
+                case 'f':
+                    res += '\f';
+                    break;
+                case 'n':
+                    res += '\n';
+                    break;
+                case 't':
+                    res += '\t';
+                    break;
+                case 'r':
+                    res += '\r';
+                    break;
+                case 'u': {
+                    if (pos + 4 > s.size()) return std::nullopt;
+                    unsigned int cp = 0;
+                    for (int i = 0; i < 4; ++i) {
+                        char h = s[pos++];
+                        cp <<= 4;
+                        if (h >= '0' && h <= '9') cp |= (h - '0');
+                        else if (h >= 'a' && h <= 'f') cp |= (h - 'a' + 10);
+                        else if (h >= 'A' && h <= 'F') cp |= (h - 'A' + 10);
+                        else return std::nullopt;
+                    }
+                    append_utf8(res, cp);
+                    break;
                 }
-                append_utf8(res, cp);
-            } else {
-                return std::nullopt; // invalid escape sequence
+                default:
+                    return std::nullopt; // invalid escape sequence
             }
         } else {
             // Control characters are forbidden in JSON strings
@@ -233,14 +250,16 @@ std::string JsonValue::serialize() const {
     if (is_string()) {
         std::string out = "\"";
         for (char c : std::get<std::string>(data)) {
-            if (c == '"') out += "\\\"";
-            else if (c == '\\') out += "\\\\";
-            else if (c == '\b') out += "\\b";
-            else if (c == '\f') out += "\\f";
-            else if (c == '\n') out += "\\n";
-            else if (c == '\t') out += "\\t";
-            else if (c == '\r') out += "\\r";
-            else out += c;
+            switch (c) {
+                case '"':  out += "\\\""; break;
+                case '\\': out += "\\\\"; break;
+                case '\b': out += "\\b";  break;
+                case '\f': out += "\\f";  break;
+                case '\n': out += "\\n";  break;
+                case '\t': out += "\\t";  break;
+                case '\r': out += "\\r";  break;
+                default:   out += c;      break;
+            }
         }
         out += "\"";
         return out;

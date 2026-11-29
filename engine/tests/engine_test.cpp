@@ -158,3 +158,32 @@ TEST(EngineTest, ProcessesAnalyzeAndRecommendJsonTasks) {
     EXPECT_TRUE(r_res.success);
     EXPECT_EQ(r_res.payload["recommendations"].as_array().size(), 2u);
 }
+
+TEST(AnalyticsAlgorithmTest, BuiltIn1D2D3DArraysAccumulateAccurately) {
+    std::vector<arcade::HistoryEntry> history = {
+        {"g1", "2048", "puzzle", 4, 2048, 512, 420},
+        {"g2", "canvas-breakout", "arcade", 2, 350, 120, 180},
+        {"g3", "chromium-dino", "runner", 5, 90, 40, 150}
+    };
+    std::vector<std::string> favs = {"puzzle", "arcade"};
+
+    int matrix_2d[arcade::kCategorySlotCount][arcade::kMetricColCount];
+    arcade::populate_category_2d_array(history, favs, matrix_2d);
+    EXPECT_EQ(matrix_2d[0][0], 4);   // puzzle play_count
+    EXPECT_EQ(matrix_2d[0][1], 420); // puzzle played_seconds
+    EXPECT_EQ(matrix_2d[0][2], 1);   // puzzle favorites
+    EXPECT_EQ(matrix_2d[1][0], 2);   // arcade play_count
+    EXPECT_EQ(matrix_2d[2][0], 5);   // runner play_count
+
+    int tensor_3d[arcade::kCategorySlotCount][arcade::kScoreTierCount][arcade::kTensorMetricCount];
+    int tier_counts_1d[arcade::kScoreTierCount];
+    arcade::accumulate_performance_tensor_3d(history, tensor_3d, tier_counts_1d);
+
+    EXPECT_EQ(tensor_3d[0][2][0], 1);   // puzzle, high tier (>=1000), game_count
+    EXPECT_EQ(tensor_3d[0][2][1], 420); // puzzle, high tier, played_seconds
+    EXPECT_EQ(tensor_3d[1][1][0], 1);   // arcade, mid tier (200..999), game_count
+    EXPECT_EQ(tensor_3d[2][0][0], 1);   // runner, low tier (<200), game_count
+    EXPECT_EQ(tier_counts_1d[0], 1);
+    EXPECT_EQ(tier_counts_1d[1], 1);
+    EXPECT_EQ(tier_counts_1d[2], 1);
+}

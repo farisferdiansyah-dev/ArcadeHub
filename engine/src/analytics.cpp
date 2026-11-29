@@ -90,6 +90,72 @@ void normalize_category_matrix(std::vector<std::vector<double>>& matrix) {
     }
 }
 
+int category_slug_to_slot(const std::string& slug) {
+    if (slug == "puzzle") return 0;
+    if (slug == "arcade") return 1;
+    if (slug == "runner") return 2;
+    if (slug == "classic") return 3;
+    return 4;
+}
+
+void populate_category_2d_array(
+    const std::vector<HistoryEntry>& history,
+    const std::vector<std::string>& favorite_category_slugs,
+    int out_matrix[kCategorySlotCount][kMetricColCount]
+) {
+    for (int r = 0; r < kCategorySlotCount; ++r) {
+        for (int c = 0; c < kMetricColCount; ++c) {
+            out_matrix[r][c] = 0;
+        }
+    }
+    for (const auto& h : history) {
+        int slot = category_slug_to_slot(h.category_slug);
+        out_matrix[slot][0] += std::max(0, h.play_count);
+        out_matrix[slot][1] += std::max(0, h.played_seconds);
+    }
+    for (const auto& fcat : favorite_category_slugs) {
+        if (fcat.empty()) continue;
+        int slot = category_slug_to_slot(fcat);
+        out_matrix[slot][2] += 1;
+    }
+}
+
+void accumulate_performance_tensor_3d(
+    const std::vector<HistoryEntry>& history,
+    int out_tensor[kCategorySlotCount][kScoreTierCount][kTensorMetricCount],
+    int out_tier_game_counts[kScoreTierCount]
+) {
+    for (int cat = 0; cat < kCategorySlotCount; ++cat) {
+        for (int tier = 0; tier < kScoreTierCount; ++tier) {
+            for (int m = 0; m < kTensorMetricCount; ++m) {
+                out_tensor[cat][tier][m] = 0;
+            }
+        }
+    }
+    for (int tier = 0; tier < kScoreTierCount; ++tier) {
+        out_tier_game_counts[tier] = 0;
+    }
+
+    for (const auto& h : history) {
+        int cat = category_slug_to_slot(h.category_slug);
+        int score = std::max(0, h.best_score);
+        int dur = std::max(0, h.played_seconds);
+        int tier = 0;
+        if (score >= 1000) tier = 2;
+        else if (score >= 200) tier = 1;
+
+        out_tensor[cat][tier][0] += 1;
+        out_tensor[cat][tier][1] += dur;
+    }
+
+    // Aggregate 3D tensor into 1D score-tier counts
+    for (int cat = 0; cat < kCategorySlotCount; ++cat) {
+        for (int tier = 0; tier < kScoreTierCount; ++tier) {
+            out_tier_game_counts[tier] += out_tensor[cat][tier][0];
+        }
+    }
+}
+
 PlayerAnalyticsResult compute_player_analytics(
     const std::vector<HistoryEntry>& history,
     const std::vector<std::string>& favorite_category_slugs,
@@ -160,6 +226,29 @@ PlayerAnalyticsResult compute_player_analytics(
         res.target_score_rank = binary_search_score(res.sorted_best_scores, target_score_lookup);
     }
 
+    // Built-in 1D, 2D, and 3D C++ arrays used meaningfully in player analytics
+    const double affinity_weights[kMetricColCount] = {0.50, 0.30, 0.20};
+    int category_totals_2d[kCategorySlotCount][kMetricColCount];
+    int performance_tensor_3d[kCategorySlotCount][kScoreTierCount][kTensorMetricCount];
+    int score_tier_counts_1d[kScoreTierCount];
+
+    populate_category_2d_array(history, favorite_category_slugs, category_totals_2d);
+    accumulate_performance_tensor_3d(history, performance_tensor_3d, score_tier_counts_1d);
+
+    // Derive total_play_count and total_played_seconds from the built-in 2D & 3D arrays
+    int verified_total_plays = 0;
+    int verified_total_seconds = 0;
+    for (int cat = 0; cat < kCategorySlotCount; ++cat) {
+        verified_total_plays += category_totals_2d[cat][0];
+        for (int tier = 0; tier < kScoreTierCount; ++tier) {
+            verified_total_seconds += performance_tensor_3d[cat][tier][1];
+        }
+    }
+    res.total_play_count = verified_total_plays;
+    res.total_played_seconds = verified_total_seconds;
+    res.avg_duration_per_game =
+        static_cast<double>(res.total_played_seconds) / static_cast<double>(history.size());
+
     // 2D Category Affinity Matrix: rows = categories, cols = [play_count, duration, favorites]
     if (!cat_list.empty()) {
         std::vector<std::vector<double>> matrix(cat_list.size(), std::vector<double>(3, 0.0));
@@ -177,7 +266,10 @@ PlayerAnalyticsResult compute_player_analytics(
 
         double best_affinity = -1.0;
         for (size_t r = 0; r < cat_list.size(); ++r) {
-            double affinity = (matrix[r][0] * 0.50) + (matrix[r][1] * 0.30) + (matrix[r][2] * 0.20);
+            double affinity = 0.0;
+            for (int c = 0; c < kMetricColCount; ++c) {
+                affinity += matrix[r][c] * affinity_weights[c];
+            }
             if (affinity > best_affinity) {
                 best_affinity = affinity;
                 res.favorite_category_slug = cat_list[r];

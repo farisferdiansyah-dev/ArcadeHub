@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { motion } from "motion/react";
 import { Game } from "@/types";
 import { GameArtwork } from "./GameArtwork";
 import { useAuth } from "./AuthProvider";
@@ -57,12 +58,12 @@ export function GamePlayer({ game }: { game: Game }) {
 
   if (!game.embedAllowed || game.sourceType === "external_link") {
     return (
-      <div className="border border-ink bg-ink p-8 text-center">
+      <div className="border-2 border-ink bg-ink p-8 text-center shadow-manga">
         <a
           href={game.playUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center bg-vermilion px-6 py-3 font-mono text-xs font-medium uppercase tracking-wider text-white transition-colors hover:bg-white hover:text-ink"
+          className="inline-flex items-center border-2 border-paper bg-crimson px-6 py-3 font-mono text-xs font-semibold uppercase tracking-wider text-white transition-colors hover:bg-paper hover:text-ink"
         >
           Buka di Situs Resmi
         </a>
@@ -71,34 +72,39 @@ export function GamePlayer({ game }: { game: Game }) {
   }
 
   return (
-    <div className="overflow-hidden border border-ink bg-ink text-paper">
+    <div
+      data-game-stage
+      className="overflow-hidden border-2 border-ink bg-ink text-paper shadow-manga-lg"
+    >
       {/* Stage Top Control Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-white/15 px-4 py-3 sm:px-5">
         <div className="flex items-center gap-3">
-          <span className="font-mono text-xs uppercase tracking-[0.1em] text-paper/70">
+          <span className="inline-block h-2 w-2 bg-crimson" aria-hidden="true" />
+          <span className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-paper/80">
             {isPlaying ? "Sedang Dimainkan" : "Panggung Permainan"}
           </span>
           {syncNotice && (
-            <span role="status" className="font-mono text-[11px] text-vermilion">
+            <span role="status" className="font-mono text-[11px] text-crimson">
               &middot; {syncNotice}
             </span>
           )}
         </div>
         <div className="flex items-center gap-3">
           {isPlaying && (
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.96 }}
               onClick={() => setIsPlaying(false)}
-              className="border border-white/20 bg-white/10 px-3.5 py-1.5 font-mono text-xs font-medium uppercase tracking-wider text-white transition-colors hover:bg-vermilion hover:border-vermilion"
+              className="border-2 border-paper/40 bg-white/10 px-3.5 py-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-white transition-colors hover:border-crimson hover:bg-crimson"
             >
               Tutup Permainan
-            </button>
+            </motion.button>
           )}
           <a
             href={game.playUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="border border-white/20 px-3.5 py-1.5 font-mono text-xs font-medium uppercase tracking-wider text-paper/80 transition-colors hover:border-white hover:text-white"
+            className="border-2 border-paper/30 px-3.5 py-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-paper/85 transition-colors hover:border-paper hover:text-white"
           >
             Buka di Tab Baru
           </a>
@@ -107,21 +113,23 @@ export function GamePlayer({ game }: { game: Game }) {
 
       {/* Stage Body */}
       {!isPlaying ? (
-        <div className="relative flex min-h-[340px] flex-col items-center justify-center p-6 sm:min-h-[400px]">
-          <div className="w-full max-w-md opacity-90">
+        <div className="manga-halftone-dark relative flex min-h-[340px] flex-col items-center justify-center p-6 sm:min-h-[400px]">
+          <div className="w-full max-w-md border-2 border-paper/20 opacity-95">
             <GameArtwork slug={game.slug} className="h-auto w-full" />
           </div>
           <div className="mt-6">
-            <button
+            <motion.button
               type="button"
+              whileHover={{ x: -2, y: -2 }}
+              whileTap={{ x: 1, y: 1, scale: 0.98 }}
               onClick={() => {
                 setSyncNotice(null);
                 setIsPlaying(true);
               }}
-              className="bg-vermilion px-8 py-3.5 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-white transition-all hover:bg-white hover:text-ink active:translate-y-px"
+              className="border-2 border-paper bg-crimson px-8 py-3.5 font-mono text-xs font-bold uppercase tracking-[0.14em] text-white shadow-[4px_4px_0px_#F6F3EA] transition-colors hover:bg-paper hover:text-ink"
             >
               Mainkan
-            </button>
+            </motion.button>
           </div>
         </div>
       ) : (
