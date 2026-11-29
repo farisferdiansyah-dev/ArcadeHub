@@ -62,7 +62,7 @@ export function stepPongBallPhysics(s: PongBallState, dt = 1): void {
 export default function PongDuelGame({ onSessionEnd, onStateChange }: EmbeddedGameProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [mode, setMode] = useState<"ai" | "2p">("ai");
-  const [phase, setPhase] = useState<"ready" | "playing" | "paused" | "finished">("ready");
+  const [phase, setPhase] = useState<"ready" | "playing" | "paused" | "finished">("playing");
   const [scores, setScores] = useState<[number, number]>([0, 0]);
   const [winner, setWinner] = useState<string | null>(null);
 
@@ -76,7 +76,7 @@ export default function PongDuelGame({ onSessionEnd, onStateChange }: EmbeddedGa
     vy: 2.5,
     s1: 0,
     s2: 0,
-    startTime: 0,
+    startTime: Date.now(),
     sessionReported: false,
   });
 
@@ -193,8 +193,8 @@ export default function PongDuelGame({ onSessionEnd, onStateChange }: EmbeddedGa
       const s = stateRef.current;
       const k = keysRef.current;
 
-      if (k.w) s.p1y = Math.max(4, s.p1y - 5 * dt);
-      if (k.s) s.p1y = Math.min(H - PADDLE_H - 4, s.p1y + 5 * dt);
+      if (k.w || (mode === "ai" && k.up)) s.p1y = Math.max(4, s.p1y - 5 * dt);
+      if (k.s || (mode === "ai" && k.down)) s.p1y = Math.min(H - PADDLE_H - 4, s.p1y + 5 * dt);
 
       if (mode === "2p") {
         if (k.up) s.p2y = Math.max(4, s.p2y - 5 * dt);

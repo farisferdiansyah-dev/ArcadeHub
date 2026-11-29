@@ -42,8 +42,8 @@ export function evaluateTypedDelta(
 }
 
 export default function TypeRushGame({ onSessionEnd, onStateChange }: EmbeddedGameProps) {
-  const [phase, setPhase] = useState<"ready" | "playing" | "finished">("ready");
-  const [targetWord, setTargetWord] = useState("kode");
+  const [phase, setPhase] = useState<"ready" | "playing" | "finished">("playing");
+  const [targetWord, setTargetWord] = useState(() => pickWord(0));
   const [typed, setTyped] = useState("");
   const [timeLeft, setTimeLeft] = useState(DURATION_SECONDS);
   const [wordsSolved, setWordsSolved] = useState(0);
@@ -58,6 +58,10 @@ export default function TypeRushGame({ onSessionEnd, onStateChange }: EmbeddedGa
   const scoreRef = useRef(0);
 
   useEffect(() => {
+    focusTimerRef.current = window.setTimeout(() => {
+      focusTimerRef.current = null;
+      inputRef.current?.focus();
+    }, 50);
     return () => {
       if (focusTimerRef.current !== null) {
         window.clearTimeout(focusTimerRef.current);

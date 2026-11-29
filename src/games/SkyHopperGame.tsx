@@ -14,6 +14,35 @@ interface Platform {
   vx?: number;
 }
 
+interface Obstacle {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  vx: number;
+}
+
+function buildInitialPlatforms(): Platform[] {
+  const plats: Platform[] = [{ x: W / 2 - 46, y: H - 24, w: 92 }];
+  for (let i = 1; i <= 8; i++) {
+    const w = 72;
+    plats.push({
+      x: 6 + Math.random() * (W - w - 12),
+      y: H - 24 - i * 54,
+      w,
+      moving: i > 4 && i % 3 === 0,
+      vx: 1.4,
+    });
+  }
+  return plats;
+}
+
+function buildInitialObstacles(): Obstacle[] {
+  return [
+    { x: 40, y: H - 280, w: 30, h: 12, vx: 1.4 },
+  ];
+}
+
 export function didLandOnPlatform(
   px: number,
   prevY: number,
@@ -27,19 +56,21 @@ export function didLandOnPlatform(
 
 export default function SkyHopperGame({ onSessionEnd, onStateChange }: EmbeddedGameProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [phase, setPhase] = useState<"ready" | "playing" | "paused" | "game_over">("ready");
+  const [phase, setPhase] = useState<"ready" | "playing" | "paused" | "game_over">("playing");
   const [score, setScore] = useState(0);
 
   const keysRef = useRef({ left: false, right: false, boost: false });
   const stateRef = useRef({
     px: W / 2,
-    py: H - 70,
+    py: H - 60,
     vx: 0,
-    vy: -9,
+    vy: -10.5,
     canBoost: true,
-    platforms: [] as Platform[],
+    cameraClimb: 0,
+    platforms: buildInitialPlatforms(),
+    obstacles: buildInitialObstacles(),
     score: 0,
-    startTime: 0,
+    startTime: Date.now(),
     sessionReported: false,
   });
 
@@ -60,23 +91,14 @@ export default function SkyHopperGame({ onSessionEnd, onStateChange }: EmbeddedG
   const startGame = useCallback(() => {
     keysRef.current = { left: false, right: false, boost: false };
     const s = stateRef.current;
-    const plats: Platform[] = [{ x: W / 2 - 42, y: H - 24, w: 84 }];
-    for (let i = 1; i <= 8; i++) {
-      const w = 72;
-      plats.push({
-        x: 6 + Math.random() * (W - w - 12),
-        y: H - 24 - i * 54,
-        w,
-        moving: i > 4 && i % 3 === 0,
-        vx: 1.4,
-      });
-    }
     s.px = W / 2;
     s.py = H - 60;
     s.vx = 0;
     s.vy = -10.5;
     s.canBoost = true;
-    s.platforms = plats;
+    s.cameraClimb = 0;
+    s.platforms = buildInitialPlatforms();
+    s.obstacles = buildInitialObstacles();
     s.score = 0;
     s.startTime = Date.now();
     s.sessionReported = false;
@@ -133,6 +155,15 @@ export default function SkyHopperGame({ onSessionEnd, onStateChange }: EmbeddedG
         ctx.fillRect(p.x, p.y, p.w, 10);
       }
 
+      // Moving hazard obstacles
+      for (const ob of s.obstacles) {
+        ctx.fillStyle = "#C1121F";
+        ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
+        ctx.strokeStyle = "#F6F3EA";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(ob.x, ob.y, ob.w, ob.h);
+      }
+
       // Jumper character
       ctx.fillStyle = "#FFFFFF";
       ctx.fillRect(s.px - 11, s.py - 22, 22, 22);
@@ -178,6 +209,29 @@ export default function SkyHopperGame({ onSessionEnd, onStateChange }: EmbeddedG
         }
       }
 
+      // Move hazard obstacles and check collision
+      for (const ob of s.obstacles) {
+        ob.x += ob.vx * dt;
+        if (ob.x <= 8) {
+          ob.x = 8;
+          ob.vx = Math.abs(ob.vx);
+        } else if (ob.x + ob.w >= W - 8) {
+          ob.x = W - 8 - ob.w;
+          ob.vx = -Math.abs(ob.vx);
+        }
+        const hitOb =
+          s.px + 9 >= ob.x &&
+          s.px - 9 <= ob.x + ob.w &&
+          s.py >= ob.y &&
+          s.py - 20 <= ob.y + ob.h;
+        if (hitOb) {
+          setPhase("game_over");
+          finishSession();
+          draw();
+          return;
+        }
+      }
+
       // Swept platform landing (prevents high-speed tunneling)
       if (s.vy > 0) {
         for (const p of s.platforms) {
@@ -194,13 +248,16 @@ export default function SkyHopperGame({ onSessionEnd, onStateChange }: EmbeddedG
       if (s.py < H * 0.42) {
         const dy = H * 0.42 - s.py;
         s.py = H * 0.42;
-        s.score += Math.round(dy);
-        setScore(s.score);
+        s.cameraClimb += dy;
 
         for (const p of s.platforms) {
           p.y += dy;
         }
+        for (const ob of s.obstacles) {
+          ob.y += dy;
+        }
         s.platforms = s.platforms.filter((p) => p.y < H + 12);
+        s.obstacles = s.obstacles.filter((ob) => ob.y < H + 20);
 
         const speedScale = Math.min(3.0, 1.4 + s.score / 1800);
         const widthScale = Math.max(48, 72 - Math.floor(s.score / 800) * 4);
@@ -216,6 +273,22 @@ export default function SkyHopperGame({ onSessionEnd, onStateChange }: EmbeddedG
             vx: speedScale * (Math.random() < 0.5 ? 1 : -1),
           });
         }
+        if (s.obstacles.length < 2 && Math.random() < 0.06) {
+          s.obstacles.push({
+            x: 16 + Math.random() * (W - 64),
+            y: -24,
+            w: 30,
+            h: 12,
+            vx: (1.5 + Math.min(1.8, s.score / 1500)) * (Math.random() < 0.5 ? 1 : -1),
+          });
+        }
+      }
+
+      // Update altitude score immediately as player climbs
+      const currentAltitude = Math.max(0, Math.round(s.cameraClimb + (H - 60 - s.py)));
+      if (currentAltitude > s.score) {
+        s.score = currentAltitude;
+        setScore(s.score);
       }
 
       if (s.py > H + 30) {

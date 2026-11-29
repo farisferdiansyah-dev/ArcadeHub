@@ -181,6 +181,8 @@ export default function MinesweeperGame({ onSessionEnd, onStateChange }: Embedde
   };
 
   const flagsUsed = grid.flat().filter((c) => c.flagged).length;
+  const revealedSafeCount = grid.flat().filter((c) => c.revealed && !c.mine).length;
+  const totalSafeCells = cfg.size * cfg.size - cfg.mines;
 
   return (
     <div className="flex flex-col items-center gap-4 bg-ink p-4 text-paper">
@@ -201,8 +203,9 @@ export default function MinesweeperGame({ onSessionEnd, onStateChange }: Embedde
         ))}
       </div>
 
-      <div className="flex w-full max-w-md items-center justify-between font-mono text-xs uppercase">
+      <div className="flex w-full max-w-md flex-wrap items-center justify-between gap-2 font-mono text-xs uppercase">
         <span>Ranjau: {cfg.mines - flagsUsed}</span>
+        <span>Terbuka: {revealedSafeCount}/{totalSafeCells}</span>
         <span>Waktu: {seconds}d</span>
         <div className="flex gap-2">
           <button

@@ -74,7 +74,7 @@ const ROWS = 10;
 
 export default function MazeChaserGame({ onSessionEnd, onStateChange }: EmbeddedGameProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [phase, setPhase] = useState<"ready" | "playing" | "paused" | "won" | "game_over">("ready");
+  const [phase, setPhase] = useState<"ready" | "playing" | "paused" | "won" | "game_over">("playing");
   const [score, setScore] = useState(0);
   const [level, setLevel] = useState(1);
   const [lives, setLives] = useState(3);
@@ -89,7 +89,7 @@ export default function MazeChaserGame({ onSessionEnd, onStateChange }: Embedded
     levelIdx: 0,
     lives: 3,
     powerTicks: 0,
-    startTime: 0,
+    startTime: Date.now(),
     sessionReported: false,
   });
 

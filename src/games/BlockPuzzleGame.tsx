@@ -54,7 +54,7 @@ export function tryRotateWithWallKicks(
 
 export default function BlockPuzzleGame({ onSessionEnd, onStateChange }: EmbeddedGameProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [phase, setPhase] = useState<"ready" | "playing" | "paused" | "game_over">("ready");
+  const [phase, setPhase] = useState<"ready" | "playing" | "paused" | "game_over">("playing");
   const [score, setScore] = useState(0);
   const [lines, setLines] = useState(0);
 
@@ -66,7 +66,7 @@ export default function BlockPuzzleGame({ onSessionEnd, onStateChange }: Embedde
     py: 0,
     score: 0,
     lines: 0,
-    startTime: 0,
+    startTime: Date.now(),
     sessionReported: false,
   });
 
@@ -150,10 +150,18 @@ export default function BlockPuzzleGame({ onSessionEnd, onStateChange }: Embedde
   }, []);
 
   const hardDrop = useCallback(() => {
-    while (move(0, 1)) {
-      // drop until locked
+    const s = stateRef.current;
+    let dropped = 0;
+    while (!collides(s.board, s.piece, s.px, s.py + 1)) {
+      s.py += 1;
+      dropped += 1;
     }
-  }, [move]);
+    if (dropped > 0) {
+      s.score += dropped * 2;
+      setScore(s.score);
+    }
+    lockPiece();
+  }, [collides, lockPiece]);
 
   const startGame = useCallback(() => {
     const s = stateRef.current;

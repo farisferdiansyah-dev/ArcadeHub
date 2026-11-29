@@ -11,7 +11,7 @@ interface Enemy { x: number; y: number; w: number; h: number; hp: number; maxHp:
 
 export default function SpaceDefenderGame({ onSessionEnd, onStateChange }: EmbeddedGameProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [phase, setPhase] = useState<"ready" | "playing" | "paused" | "game_over">("ready");
+  const [phase, setPhase] = useState<"ready" | "playing" | "paused" | "game_over">("playing");
   const [score, setScore] = useState(0);
   const [wave, setWave] = useState(1);
   const [hp, setHp] = useState(3);
@@ -31,7 +31,7 @@ export default function SpaceDefenderGame({ onSessionEnd, onStateChange }: Embed
     hp: 3,
     cooldown: 0,
     enemyFireTimer: 40,
-    startTime: 0,
+    startTime: Date.now(),
     sessionReported: false,
   });
 
@@ -104,21 +104,26 @@ export default function SpaceDefenderGame({ onSessionEnd, onStateChange }: Embed
   }, [spawnWave, onStateChange]);
 
   useEffect(() => {
+    spawnWave(1);
+    onStateChange?.("playing");
+  }, [spawnWave, onStateChange]);
+
+  useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (e.key === "p" || e.key === "P") {
         setPhase((prev) => (prev === "playing" ? "paused" : prev === "paused" ? "playing" : prev));
         return;
       }
       if (phase !== "playing") return;
-      if (["ArrowLeft", "ArrowRight", " "].includes(e.key)) e.preventDefault();
+      if (["ArrowLeft", "ArrowRight", "ArrowUp", " "].includes(e.key)) e.preventDefault();
       if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keysRef.current.left = true;
       if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keysRef.current.right = true;
-      if (e.key === " ") keysRef.current.fire = true;
+      if (e.key === " " || e.key === "ArrowUp" || e.key === "w" || e.key === "W") keysRef.current.fire = true;
     };
     const up = (e: KeyboardEvent) => {
       if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keysRef.current.left = false;
       if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keysRef.current.right = false;
-      if (e.key === " ") keysRef.current.fire = false;
+      if (e.key === " " || e.key === "ArrowUp" || e.key === "w" || e.key === "W") keysRef.current.fire = false;
     };
     const clearKeys = () => {
       keysRef.current = { left: false, right: false, fire: false };

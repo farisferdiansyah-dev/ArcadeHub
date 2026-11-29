@@ -93,9 +93,8 @@ describe("ArcadeHub 2.0 Interactive Game Components", () => {
     expect(screen.getByText(/Langkah: 0/)).toBeDefined();
   });
 
-  it("renders Type Rush, starts session, and scores typed words", () => {
+  it("renders Type Rush immediately ready for keyboard input", () => {
     render(<TypeRushGame onSessionEnd={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: /Mulai Mengetik/i }));
     expect(screen.getByLabelText("Ketik kata di sini")).toBeDefined();
   });
 

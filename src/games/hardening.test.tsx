@@ -101,7 +101,7 @@ describe("ArcadeHub 2.0 Hardening — Regression Tests", () => {
     ).toBe(false);
   });
 
-  it("Block Puzzle: I-tetromino wall-kicks at right wall and touch controls are disabled when not playing", () => {
+  it("Block Puzzle: I-tetromino wall-kicks at right wall and touch controls are disabled when paused", () => {
     const emptyBoard = Array.from({ length: 18 }, () => Array<number>(10).fill(0));
     const verticalI = [[1], [1], [1], [1]];
     const kicked = tryRotateWithWallKicks(emptyBoard, verticalI, 9, 2);
@@ -111,6 +111,8 @@ describe("ArcadeHub 2.0 Hardening — Regression Tests", () => {
 
     render(<BlockPuzzleGame onSessionEnd={vi.fn()} />);
     const putarBtn = screen.getByRole("button", { name: "Putar" }) as HTMLButtonElement;
+    expect(putarBtn.disabled).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Jeda" }));
     expect(putarBtn.disabled).toBe(true);
   });
 
@@ -181,7 +183,6 @@ describe("ArcadeHub 2.0 Hardening — Regression Tests", () => {
     vi.useFakeTimers();
     const onSessionEnd = vi.fn();
     render(<TypeRushGame onSessionEnd={onSessionEnd} />);
-    fireEvent.click(screen.getByRole("button", { name: "Mulai Mengetik" }));
     act(() => {
       vi.advanceTimersByTime(46_000);
     });
