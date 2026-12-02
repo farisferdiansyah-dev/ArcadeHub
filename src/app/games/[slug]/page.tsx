@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getGameBySlug } from "@/services/games";
 import { GamePlayer } from "@/components/GamePlayer";
 import { FavoriteButton } from "@/components/FavoriteButton";
+import { GameLeaderboardView } from "@/components/GameLeaderboardView";
 import { MangaSection, MangaWordReveal } from "@/components/MangaMotion";
 import { CATEGORY_LABELS_ID, GAME_GUIDES, getLocalizedGameText } from "@/lib/gameGuides";
 
@@ -65,6 +66,19 @@ export default async function GameDetailPage({
 
       {/* Dark Ink Theater Player Stage */}
       <GamePlayer game={game} />
+
+      {/* Per-Game Competitive Leaderboard */}
+      <MangaSection className="space-y-5 border-t-2 border-ink pt-10">
+        <div>
+          <span className="manga-kicker manga-kicker-red">PAPAN PERINGKAT GAME</span>
+          <MangaWordReveal
+            as="h2"
+            text={`Skor Tertinggi — ${localized.title}`}
+            className="mt-2 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl"
+          />
+        </div>
+        <GameLeaderboardView gameSlug={game.slug} compact />
+      </MangaSection>
 
       {/* Manga 2-Column Specification Sheet: Cara Bermain */}
       {guide && (

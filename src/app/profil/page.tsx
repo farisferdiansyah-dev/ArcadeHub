@@ -8,6 +8,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { AVATAR_PRESETS, PlayerAvatar } from "@/components/PlayerAvatar";
 import { GameCard } from "@/components/GameCard";
 import { PlayerIntelligenceSection } from "@/components/PlayerIntelligenceSection";
+import { ProfileRankingSection } from "@/components/ProfileRankingSection";
 import { MangaSection, MangaWordReveal } from "@/components/MangaMotion";
 import { getMyProfile, updateMyProfile } from "@/services/profile";
 import { getFavorites } from "@/services/favorites";
@@ -148,6 +149,9 @@ export default function ProfilPage() {
           {loadError}
         </div>
       )}
+
+      {/* Status Kompetitif, Peringkat Global & Progres XP */}
+      <ProfileRankingSection userId={user.id} />
 
       {/* Analisis Pemain & Rekomendasi Untukmu (C++20 WASM / TS Intelligence Engine) */}
       <PlayerIntelligenceSection

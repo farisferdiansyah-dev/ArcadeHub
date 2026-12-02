@@ -51,6 +51,18 @@ export function Navbar() {
             Katalog Game
           </Link>
           <Link
+            href="/peringkat"
+            className="border-b-2 border-transparent py-1 transition-colors hover:border-crimson hover:text-crimson"
+          >
+            Peringkat
+          </Link>
+          <Link
+            href="/progres"
+            className="border-b-2 border-transparent py-1 transition-colors hover:border-crimson hover:text-crimson"
+          >
+            Progres
+          </Link>
+          <Link
             href="/lisensi"
             className="border-b-2 border-transparent py-1 transition-colors hover:border-crimson hover:text-crimson"
           >
@@ -133,6 +145,20 @@ export function Navbar() {
                 className="py-3 transition-colors hover:text-crimson"
               >
                 Katalog Game
+              </Link>
+              <Link
+                href="/peringkat"
+                onClick={() => setMenuOpen(false)}
+                className="py-3 transition-colors hover:text-crimson"
+              >
+                Peringkat
+              </Link>
+              <Link
+                href="/progres"
+                onClick={() => setMenuOpen(false)}
+                className="py-3 transition-colors hover:text-crimson"
+              >
+                Progres &amp; Misi
               </Link>
               <Link
                 href="/lisensi"

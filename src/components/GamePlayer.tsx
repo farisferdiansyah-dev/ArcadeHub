@@ -6,12 +6,33 @@ import { Game } from "@/types";
 import { GameArtwork } from "./GameArtwork";
 import { useAuth } from "./AuthProvider";
 import { recordPlayHistory } from "@/services/history";
+import {
+  requestGameSessionToken,
+  submitCompetitiveScoreClient,
+} from "@/services/leaderboard";
 
 export function GamePlayer({ game }: { game: Game }) {
   const { user } = useAuth();
   const [isPlaying, setIsPlaying] = useState(false);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const sessionTokenRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!isPlaying || !user) {
+      sessionTokenRef.current = null;
+      return;
+    }
+    let active = true;
+    requestGameSessionToken(game.slug).then((issued) => {
+      if (active && issued) {
+        sessionTokenRef.current = issued.sessionToken;
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [isPlaying, user, game.slug]);
 
   useEffect(() => {
     if (!isPlaying) return;
@@ -40,8 +61,9 @@ export function GamePlayer({ game }: { game: Game }) {
 
       const score = typeof payload.score === "number" ? payload.score : 0;
       const duration = typeof payload.durationSeconds === "number" ? payload.durationSeconds : 1;
+      const sessionId = payload.sessionId || `${game.slug}-${Date.now()}`;
 
-      recordPlayHistory(user.id, game.id, duration, score, payload.sessionId)
+      recordPlayHistory(user.id, game.id, duration, score, sessionId)
         .then((saved) => {
           if (saved) {
             setSyncNotice(`Skor (${score}) & riwayat sesi tersimpan.`);
@@ -50,6 +72,25 @@ export function GamePlayer({ game }: { game: Game }) {
         .catch(() => {
           setSyncNotice("Gagal menyinkronkan skor ke cloud.");
         });
+
+      submitCompetitiveScoreClient({
+        gameSlug: game.slug,
+        score,
+        durationSeconds: duration,
+        sessionId,
+        sessionToken: sessionTokenRef.current,
+      }).then((res) => {
+        if (!res?.ok) return;
+        const parts: string[] = [`Skor (${score}) tersimpan`];
+        if (res.xpAwarded > 0) parts.push(`+${res.xpAwarded} XP`);
+        if (res.leveledUp && res.level) parts.push(`NAIK LEVEL ${res.level}!`);
+        if (res.unlockedAchievements && res.unlockedAchievements.length > 0) {
+          parts.push(`${res.unlockedAchievements.length} Pencapaian Terbuka!`);
+        }
+        if (parts.length > 1) {
+          setSyncNotice(parts.join(" · "));
+        }
+      });
     }
 
     window.addEventListener("message", handleMessage);
